@@ -34,9 +34,18 @@
       failed_when: false # Un utilitaire ou un composant peut manquer.
       check_mode: false # Lectures exécutées aussi en simulation.
 
-    - name: Afficher les résultats des relevés disponibles # Seulement les commandes qui ont réussi.
+    - name: Afficher les résultats des relevés disponibles # Commandes terminées avec succès ; les échecs sont affichés par la tâche suivante.
       ansible.builtin.debug: # Module qui affiche une valeur.
         msg: "{{ item.stdout_lines | default([]) }}" # Sortie de la commande, ligne par ligne.
       loop: "{{ inventaire_commandes.results | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0) | list }}" # Commandes terminées avec succès.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.item | first }}" # Affiche seulement le nom de la commande.
+
+    - name: Afficher les relevés qui ont échoué # Commande absente, composant manquant ou droits insuffisants.
+      ansible.builtin.debug: # Module qui affiche une valeur.
+        msg: # Dictionnaire affiché tel quel.
+          code_retour: "{{ item.rc | default('inconnu') }}" # Code de sortie de la commande.
+          erreur: "{{ item.stderr_lines | default([]) | first | default('utilitaire non installé' if item.msg | default('') == 'Error executing command.' else item.msg | default('')) }}" # Première ligne d'erreur, ou utilitaire absent de la machine.
+      loop: "{{ inventaire_commandes.results | rejectattr('rc', 'equalto', 0) | list }}" # Toutes les commandes qui n'ont pas réussi.
       loop_control: # Réglages de la boucle.
         label: "{{ item.item | first }}" # Affiche seulement le nom de la commande.
