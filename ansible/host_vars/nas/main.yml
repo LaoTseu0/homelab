@@ -1,7 +1,7 @@
 # Variables du NAS (Raspberry Pi 5 avec NVMe).
 # Les secrets sont chiffrés par Vault dans vault.yml et registry-reader.yml, à côté de ce fichier.
 
-admin_access_keys_file: cles-ssh/pinas-authorized_keys # Clés SSH d'administration autorisées sur le compte pinas.
+admin_access_keys_file: "{{ inventory_dir }}/files/cles-ssh/pinas-authorized_keys" # Clés SSH d'administration autorisées sur le compte pinas.
 
 data_disk_uuid: "97498878-33ac-4e4b-bc8f-c6094172f15c" # UUID du système de fichiers du NVMe, monté sur /srv.
 data_disk_dependent_services: # Services qui ne doivent pas démarrer sans le NVMe.
@@ -29,7 +29,7 @@ git_server_repositories: # Dépôts bare restaurés sous /srv/git.
   - memoire-agent.git # Dépôt de projet.
 git_server_agents: # Comptes techniques autorisés à lire les dépôts par SSH.
   - name: agent0 # Compte utilisé par lab-studio.
-    public_key_file: cles-ssh/agent0.pub # Clé publique de lab-studio, dans ansible/files/.
+    public_key_file: "{{ inventory_dir }}/files/cles-ssh/agent0.pub" # Clé publique de lab-studio, dans ansible/files/.
 
 docker_data_root: /srv/docker # Données du moteur Docker sur le NVMe plutôt que sur la microSD.
 docker_containerd_root: /srv/containerd # Données de containerd sur le NVMe.

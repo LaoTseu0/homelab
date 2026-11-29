@@ -1,5 +1,5 @@
 # Diagnostic en lecture seule : vérifie que /srv est bien le NVMe attendu.
-# Lancement depuis ansible/ : ansible-playbook -i inventory.yml diagnostics/lire-nas.yml --ask-vault-pass
+# Lancement depuis ansible/ : ansible-playbook playbooks/diagnostics/lire-nas.yml --ask-vault-pass
 
 - name: Lire les informations du NAS # Description du play.
   hosts: nas # Machine ciblée dans l'inventaire.

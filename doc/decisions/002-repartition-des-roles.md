@@ -35,6 +35,6 @@
 
 ## Conséquences
 
-- Le profil de `lab-forge` reste court : Docker, pilote NVIDIA, accès au registry et moteur LLM.
-- Le harness et ses dépendances vont dans le profil de `lab-studio`.
+- Le playbook de `lab-forge` reste court : Docker, pilote NVIDIA, accès au registry et moteur LLM.
+- Le harness et ses dépendances vont dans le playbook de `lab-studio`.
 - Les parcours prévus sont décrits dans [Parcours des requêtes](../architecture/parcours-des-requetes.md), chacun marqué *en place* ou *cible*.

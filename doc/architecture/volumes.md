@@ -39,10 +39,10 @@ Depuis le NAS :
 findmnt --mountpoint /srv
 ```
 
-Depuis le dossier `ansible/` sous WSL, le playbook [`lire-nas.yml`](../../ansible/diagnostics/lire-nas.yml) compare l’UUID monté à celui des variables :
+Depuis le dossier `ansible/` sous WSL, le playbook [`lire-nas.yml`](../../ansible/playbooks/diagnostics/lire-nas.yml) compare l’UUID monté à celui des variables :
 
 ```bash
-ansible-playbook -i inventory.yml diagnostics/lire-nas.yml --ask-vault-pass
+ansible-playbook playbooks/diagnostics/lire-nas.yml --ask-vault-pass
 ```
 
 ### Inventaire

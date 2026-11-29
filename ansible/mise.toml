@@ -1,2 +1,5 @@
 [tools]
 python = "3.12.13"
+
+[env]
+ANSIBLE_CONFIG = "{{config_root}}/ansible.cfg" # Charge ansible.cfg dès que le shell est dans ansible/, malgré les droits de /mnt/c.

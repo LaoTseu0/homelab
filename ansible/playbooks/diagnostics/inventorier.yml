@@ -1,5 +1,5 @@
 # Diagnostic en lecture seule : relève le matériel et le système de chaque hôte joignable.
-# Lancement depuis ansible/ : ansible-playbook -i inventory.yml diagnostics/inventorier.yml --ask-vault-pass
+# Lancement depuis ansible/ : ansible-playbook playbooks/diagnostics/inventorier.yml --ask-vault-pass
 
 - name: Relever le matériel et le système des hôtes Linux # Description du play.
   hosts: all # Toutes les machines de l'inventaire.

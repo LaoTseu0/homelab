@@ -30,7 +30,7 @@ Relevé effectué directement sous Windows le 19 novembre 2026.
 | Système | Raspberry Pi OS 64 bits, base Debian Trixie. Version du noyau à relever |
 | Moteur de conteneurs | Docker Engine `29.10.0`, Compose `v5.8.0`, stockage `overlayfs` au dernier relevé. Les contrôleurs mémoire et swap ont été vérifiés actifs ensuite |
 | Rôle | L’état du homelab, dont le second cerveau versionné dans Git. Voir la [décision 002](../decisions/002-repartition-des-roles.md) |
-| Services | Samba et Git sur l’hôte. Registry Distribution conteneurisé. Rôles appliqués dans le [profil du NAS](../../ansible/configurer-nas.yml), réglages dans les [variables NAS](../../ansible/host_vars/nas/main.yml) |
+| Services | Samba et Git sur l’hôte. Registry Distribution conteneurisé. Rôles appliqués dans le [playbook du NAS](../../ansible/playbooks/nas.yml), réglages dans les [variables NAS](../../ansible/host_vars/nas/main.yml) |
 
 ## Passerelle — `lab-rpi4-1`
 
@@ -54,7 +54,7 @@ Relevé effectué directement sous Windows le 19 novembre 2026.
 
 ## Seconde tour — `lab-forge`
 
-Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 2026, et le relevé a été fait le même jour par SSH, avec sudo. La tour est dans l’[inventaire Ansible](../../ansible/inventory.yml), sans profil `configurer-*.yml` pour l’instant : aucun rôle ne lui est encore appliqué.
+Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 2026, et le relevé a été fait le même jour par SSH, avec sudo. La tour est dans l’[inventaire Ansible](../../ansible/inventory.yml), sans playbook `playbooks/lab-forge.yml` pour l’instant : aucun rôle ne lui est encore appliqué.
 
 | Élément | Relevé |
 |---|---|
@@ -81,4 +81,4 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 
 ## Compléter les relevés
 
-Depuis le dossier Ansible sous WSL, lancer `ansible-playbook -i inventory.yml diagnostics/inventorier.yml --ask-vault-pass`. Le playbook relève la distribution, le noyau, le CPU, la RAM visible, les disques, les interfaces et les composants PCI/USB détectés. Il utilise les accès SSH existants. Les références de l’alimentation, du HAT et du refroidissement se vérifient sur les étiquettes ou les composants.
+Depuis le dossier Ansible sous WSL, lancer `ansible-playbook playbooks/diagnostics/inventorier.yml --ask-vault-pass`. Le playbook relève la distribution, le noyau, le CPU, la RAM visible, les disques, les interfaces et les composants PCI/USB détectés. Il utilise les accès SSH existants. Les références de l’alimentation, du HAT et du refroidissement se vérifient sur les étiquettes ou les composants.

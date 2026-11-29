@@ -1,6 +1,6 @@
 # 001 — Découper les rôles Ansible par fonction
 
-**Statut :** accepté, déployé sur les machines le 22 novembre 2026.
+**Statut :** accepté, déployé sur les machines le 22 novembre 2026. Le rangement des playbooks et le refus d’`ansible.cfg` sont remplacés par la [décision 003](003-ranger-les-playbooks.md).
 **Date :** novembre 2026.
 
 ## Contexte

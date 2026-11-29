@@ -125,7 +125,7 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 | 3. Requête vocale | Inchangée si elle utilise le petit modèle |
 
 **Changer de modèle ou de moteur :** le harness appelle toujours l’API `/v1`. Seuls l’adresse ou le nom du modèle changent. Un autre moteur compatible OpenAI, comme vLLM ou llama.cpp, peut remplacer Ollama le temps de l’essai.
-**Revenir à la production :** redéployer le moteur et le modèle déclarés dans Ansible. La procédure reste à écrire, avec le profil de `lab-forge`.
+**Revenir à la production :** redéployer le moteur et le modèle déclarés dans Ansible. La procédure reste à écrire, avec le playbook de `lab-forge`.
 
 ## À préciser
 
