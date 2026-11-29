@@ -5,9 +5,10 @@
 #   registry_pull_port       : port du service de téléchargement en lecture seule (group_vars/all.yml).
 #   registry_admin_user      : compte de publication (Vault).
 #   registry_admin_password  : son mot de passe (Vault).
-#   registry_reader_user     : compte de téléchargement (host_vars).
-#   registry_reader_password : son mot de passe (Vault).
+#   registry_readers          : liste des comptes de téléchargement, un par machine cliente (host_vars).
+#   registry_reader_passwords : dictionnaire compte → mot de passe, une entrée par compte de registry_readers (Vault).
 
+registry_readers_removed: [] # Anciens comptes de téléchargement à supprimer du fichier de comptes.
 registry_root: /srv/registry # Projet Compose, certificats et fichiers de comptes.
 registry_data_dir: /srv/appdata/registry # Stockage persistant des images.
 registry_push_port: 5000 # Port du service de publication.

@@ -1,5 +1,13 @@
 # Rôle registry_client : permet au Docker de l'hôte de télécharger les images du registry privé.
 
+- name: Vérifier que le serveur déclare un compte pour cette machine # Évite d'utiliser le compte d'une autre machine.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: # Conditions à respecter.
+      - registry_client_user in hostvars[registry_client_server_host].registry_readers # Le compte est créé par le rôle registry.
+      - registry_client_user in hostvars[registry_client_server_host].registry_reader_passwords # Son mot de passe existe dans Vault.
+    fail_msg: "Le compte {{ registry_client_user }} doit figurer dans registry_readers et registry_reader_passwords du NAS, puis le rôle registry doit être rejoué." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
 - name: Lire le certificat public sur le serveur du registry # Le certificat est autosigné : il faut le copier chez chaque client.
   ansible.builtin.slurp: # Module qui lit un fichier distant et le renvoie encodé en base64.
     src: "{{ registry_client_ca_path }}" # Certificat public publié par le rôle registry.

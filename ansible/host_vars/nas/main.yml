@@ -35,4 +35,9 @@ docker_data_root: /srv/docker # Données du moteur Docker sur le NVMe plutôt qu
 docker_containerd_root: /srv/containerd # Données de containerd sur le NVMe.
 
 registry_image: "registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c" # Image officielle Distribution, fixée par digest, avec variante ARM64.
-registry_reader_user: lab-studio # Compte de téléchargement utilisé par la tour sur le port 5001.
+registry_readers: # Comptes de téléchargement du port 5001, un par machine cliente, nommés <nom d'inventaire>-reader.
+  - lab-studio-reader # Utilisé par lab-studio.
+  - lab-forge-reader # Utilisé par lab-forge.
+# Les mots de passe sont dans registry_reader_passwords, chiffrée dans registry-reader.yml, avec une entrée par compte ci-dessus.
+registry_readers_removed: # Anciens comptes de téléchargement à supprimer du registry.
+  - lab-studio # Ancien compte unique, remplacé par lab-studio-reader.

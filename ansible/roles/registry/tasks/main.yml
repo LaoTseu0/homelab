@@ -47,17 +47,32 @@
     group: root # Groupe propriétaire.
     mode: '0700' # Accès réservé à root.
 
-- name: Préparer le compte de téléchargement # Utilisé par les hôtes qui tirent les images.
+- name: Vérifier que chaque compte de téléchargement a un mot de passe # Échoue clairement si Vault n'a pas d'entrée pour un compte.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: item in registry_reader_passwords # Le compte doit figurer dans le dictionnaire chiffré.
+    fail_msg: "Aucun mot de passe pour {{ item }} dans registry_reader_passwords (host_vars/nas/registry-reader.yml)." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+  loop: "{{ registry_readers }}" # Chaque compte déclaré.
+
+- name: Préparer les comptes de téléchargement # Un compte par machine qui tire les images.
   community.general.htpasswd: # Module qui gère un fichier de comptes au format htpasswd.
     path: "{{ registry_root }}/reader-auth/htpasswd" # Fichier lu par le service de lecture.
-    name: "{{ registry_reader_user }}" # Identifiant du compte de lecture.
-    password: "{{ registry_reader_password }}" # Mot de passe déchiffré par Vault.
+    name: "{{ item }}" # Identifiant du compte de lecture.
+    password: "{{ registry_reader_passwords[item] }}" # Mot de passe déchiffré par Vault.
     hash_scheme: bcrypt # Format exigé par Distribution.
     owner: root # Compte propriétaire.
     group: root # Groupe propriétaire.
     mode: '0600' # Lecture et écriture réservées à root.
     state: present # Le compte doit exister.
+  loop: "{{ registry_readers }}" # Chaque compte déclaré.
   no_log: true # Masque le mot de passe dans la sortie d'Ansible.
+
+- name: Supprimer les anciens comptes de téléchargement # Un compte retiré ne doit plus pouvoir lire.
+  community.general.htpasswd: # Module qui gère un fichier de comptes au format htpasswd.
+    path: "{{ registry_root }}/reader-auth/htpasswd" # Fichier lu par le service de lecture.
+    name: "{{ item }}" # Identifiant à retirer.
+    state: absent # Le compte ne doit plus exister.
+  loop: "{{ registry_readers_removed }}" # Comptes déclarés comme supprimés.
 
 - name: Relever l'empreinte des fichiers de comptes # Une empreinte qui change force la recréation du conteneur concerné.
   ansible.builtin.stat: # Module qui lit les propriétés d'un fichier.
@@ -165,22 +180,24 @@
   retries: 10 # Nombre de nouvelles tentatives.
   delay: 3 # Secondes entre deux tentatives.
 
-- name: Vérifier les droits du compte de téléchargement # Il peut lire mais pas publier.
+- name: Vérifier les droits des comptes de téléchargement # Chacun peut lire mais pas publier.
   ansible.builtin.uri: # Module qui envoie une requête HTTP.
-    url: "https://{{ registry_lan_ip }}:{{ registry_pull_port }}{{ item.path }}" # Chemin testé.
+    url: "https://{{ registry_lan_ip }}:{{ registry_pull_port }}{{ item.1.path }}" # Chemin testé.
     ca_path: "{{ registry_root }}/tls/registry.crt" # Fait confiance au certificat autosigné.
-    url_username: "{{ registry_reader_user }}" # Compte de lecture.
-    url_password: "{{ registry_reader_password }}" # Mot de passe déchiffré par Vault.
+    url_username: "{{ item.0 }}" # Compte de lecture testé.
+    url_password: "{{ registry_reader_passwords[item.0] }}" # Mot de passe déchiffré par Vault.
     force_basic_auth: true # Envoie les identifiants dès la première requête.
     follow_redirects: none # Reste sur cette adresse.
-    method: "{{ item.method }}" # Méthode HTTP testée.
-    status_code: "{{ item.status }}" # Réponse attendue.
+    method: "{{ item.1.method }}" # Méthode HTTP testée.
+    status_code: "{{ item.1.status }}" # Réponse attendue.
     use_proxy: false # Connexion directe.
-  loop: # Cas testés.
-    - { method: GET, path: '/v2/', status: 200 } # La lecture est autorisée.
-    - { method: POST, path: '/v2/test/verification-lecture/blobs/uploads/', status: 405 } # Le début d'une publication est refusé.
+  loop: "{{ registry_readers | product(registry_reader_probes) | list }}" # Chaque compte, avec chaque cas testé.
+  vars: # Variables propres à cette tâche.
+    registry_reader_probes: # Cas testés pour chaque compte.
+      - { method: GET, path: '/v2/', status: 200 } # La lecture est autorisée.
+      - { method: POST, path: '/v2/test/verification-lecture/blobs/uploads/', status: 405 } # Le début d'une publication est refusé.
   register: registry_pull_probe # Réponse obtenue.
-  until: registry_pull_probe.status == item.status # Réessaie le temps que le service démarre.
+  until: registry_pull_probe.status == item.1.status # Réessaie le temps que le service démarre.
   retries: 5 # Nombre de nouvelles tentatives.
   delay: 2 # Secondes entre deux tentatives.
   no_log: true # Masque les identifiants dans la sortie d'Ansible.
