@@ -29,7 +29,7 @@ Les réservations DHCP restent à confirmer. Les adresses du NAS et du Pi 4 côt
 | NAS | 445/TCP | Samba. Accès direct depuis le PC admin, accès des téléphones via le Pi 4 |
 | NAS | 5000/TCP, TLS | Registry de publication. Le compte `publisher` peut publier et lire les images |
 | NAS | 5001/TCP, TLS | Registry de téléchargement. Lecture confirmée depuis `lab-studio` |
-| `lab-studio` | 22/TCP | Administration SSH depuis le PC admin |
+| `lab-studio` | 22/TCP | Administration SSH depuis le PC admin via l’alias SSH `lab-studio` |
 | `lab-forge` | 22/TCP | Administration SSH depuis le PC admin, avec l’alias `lab-forge` sous Windows et sous WSL |
 | `lab-studio` | 8123/TCP | Interface Home Assistant. Accès depuis le PC admin via `http://192.168.50.252:8123` |
 | `lab-studio` | 11434/TCP | API Ollama, publiée par Compose |

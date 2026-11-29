@@ -54,7 +54,7 @@ Relevé effectué directement sous Windows le 19 novembre 2026.
 
 ## Seconde tour — `lab-forge`
 
-Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 2026, et le relevé a été fait le même jour par SSH, avec sudo. La tour est dans l’[inventaire Ansible](../../ansible/inventory.yml), sans playbook `playbooks/lab-forge.yml` pour l’instant : aucun rôle ne lui est encore appliqué.
+Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 2026, et le relevé a été fait le même jour par SSH, avec sudo. La tour est dans l’[inventaire Ansible](../../ansible/inventory.yml). Ses rôles sont listés dans le [playbook de lab-forge](../../ansible/playbooks/lab-forge.yml), et ses réglages dans les [variables de lab-forge](../../ansible/host_vars/lab-forge.yml).
 
 | Élément | Relevé |
 |---|---|

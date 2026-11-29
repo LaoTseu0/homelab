@@ -1,0 +1,5 @@
+# Variables de lab-forge (RTX 4090).
+
+nvidia_gpu_driver_branch: 595-open # Branche du pilote Ubuntu ; les pilotes « open » supportent la 4090.
+ollama_image: "{{ registry_pull_endpoint }}/studio/ollama@sha256:44a722d67f64752ee8d8d1d19d26d83fce0a522af9eab1eafcc6f5c4f61990f0" # Image amd64 d'Ollama.
+ollama_models: [] # Aucun modèle téléchargé automatiquement pour l'instant.

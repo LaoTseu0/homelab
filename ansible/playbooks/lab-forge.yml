@@ -1,0 +1,18 @@
+# Playbook de la tour GPU : liste des rôles appliqués à lab-forge, dans l'ordre.
+# Lancement depuis ansible/ : ansible-playbook playbooks/lab-forge.yml --ask-become-pass --ask-vault-pass
+# Le mot de passe Vault est nécessaire : le compte de lecture du registry est chiffré dans les variables du NAS.
+
+- name: Configurer lab-forge # Description du play.
+  hosts: lab-forge # Machine ciblée dans l'inventaire.
+  gather_facts: true # Relève la distribution, l'architecture et le noyau, utilisés par les rôles docker et nvidia_gpu.
+  become: true # Exécute les tâches avec sudo.
+
+  roles: # Rôles appliqués, dans cet ordre.
+    - role: docker # Docker depuis le dépôt officiel.
+      tags: [docker] # Permet « --tags docker ».
+    - role: nvidia_gpu # Pilote NVIDIA et accès des conteneurs au GPU ; après docker.
+      tags: [nvidia_gpu] # Permet « --tags nvidia_gpu ».
+    - role: registry_client # Confiance et compte de lecture pour le registry du NAS.
+      tags: [registry_client] # Permet « --tags registry_client ».
+    - role: ollama # Moteur LLM sur GPU et ses modèles.
+      tags: [ollama] # Permet « --tags ollama » pour livrer seulement Ollama.
