@@ -1,0 +1,95 @@
+# Rôle node_exporter : publie les métriques du système (CPU, mémoire, disques, réseau, températures) pour Prometheus.
+# Le service tourne directement sur l'hôte, pas dans un conteneur : il doit voir la machine elle-même.
+
+- name: Vérifier les variables du rôle # Arrête le rôle avant toute installation si l'interface est mal remplie.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: # Conditions à respecter.
+      - node_exporter_listen_ip is defined # Variable obligatoire.
+      - node_exporter_listen_ip is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$') # Une adresse IPv4 précise.
+      - node_exporter_listen_ip != '0.0.0.0' # Toutes les cartes : exposerait lab-1 sur le réseau Maison.
+      - node_exporter_listen_ip in ansible_facts.all_ipv4_addresses # L'adresse existe sur cette machine, sinon le service ne démarrerait pas.
+      - node_exporter_arch != '' # L'architecture a une archive officielle.
+      - node_exporter_arch in node_exporter_checksums # Et une somme de contrôle déclarée.
+    fail_msg: "node_exporter_listen_ip doit être une IPv4 de cette machine ({{ ansible_facts.all_ipv4_addresses | join(', ') }}), et l'architecture {{ ansible_facts.architecture }} doit avoir une somme dans node_exporter_checksums." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Créer le groupe du service # Groupe propre au compte, référencé par l'unité systemd.
+  ansible.builtin.group: # Module qui gère les groupes Linux.
+    name: "{{ node_exporter_user }}" # Même nom que le compte.
+    system: true # Groupe système.
+
+- name: Créer le compte du service # Le service n'a besoin d'aucun droit : il lit /proc et /sys, lisibles par tous.
+  ansible.builtin.user: # Module qui gère les comptes Linux.
+    name: "{{ node_exporter_user }}" # Nom du compte.
+    group: "{{ node_exporter_user }}" # Groupe créé par la tâche précédente.
+    system: true # Compte système : identifiant bas, absent de l'écran de connexion.
+    shell: /usr/sbin/nologin # Aucune connexion possible.
+    create_home: false # Pas de dossier personnel.
+
+- name: Préparer les dossiers d'installation # Archives et versions décompressées.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item }}" # Dossier traité pendant cette itération.
+    state: directory # Le chemin doit être un dossier.
+    owner: root # Compte propriétaire : le service ne peut pas modifier son propre binaire.
+    group: root # Groupe propriétaire.
+    mode: '0755' # Root modifie, les autres peuvent lire et exécuter.
+  loop: # Dossiers à préparer.
+    - "{{ node_exporter_download_dir }}" # Archives.
+    - "{{ node_exporter_install_root }}" # Versions décompressées.
+  register: node_exporter_dirs # Mémorise si les dossiers viennent d'être créés.
+
+- name: Télécharger l'archive de la version déclarée # Ne retélécharge pas une archive déjà présente avec la bonne somme.
+  ansible.builtin.get_url: # Module qui télécharge un fichier depuis la machine cible.
+    url: "{{ node_exporter_url }}" # Archive officielle.
+    dest: "{{ node_exporter_archive }}" # Emplacement local.
+    checksum: "sha256:{{ node_exporter_checksums[node_exporter_arch] }}" # Refuse le fichier si sa somme diffère.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous.
+  register: node_exporter_download # Mémorise si l'archive vient d'être téléchargée.
+  when: not (ansible_check_mode and node_exporter_dirs.changed) # En simulation, les dossiers n'ont pas été créés, et get_url exige le dossier de destination.
+
+- name: Noter si l'archive est réellement présente # En simulation d'une première installation, les tâches suivantes n'ont rien sur quoi travailler.
+  ansible.builtin.set_fact: # Module qui définit une variable de l'hôte.
+    node_exporter_archive_presente: "{{ not ansible_check_mode or (node_exporter_download is not skipped and not node_exporter_download.changed) }}" # Vrai en exécution réelle, ou en simulation si l'archive était déjà là.
+
+- name: Décompresser la version déclarée # Crée node_exporter-<version>.linux-<arch>/ dans le dossier d'installation.
+  ansible.builtin.unarchive: # Module qui décompresse une archive.
+    src: "{{ node_exporter_archive }}" # Archive vérifiée par la tâche précédente.
+    dest: "{{ node_exporter_install_root }}" # Dossier parent des versions.
+    remote_src: true # L'archive est déjà sur la machine cible.
+    creates: "{{ node_exporter_binary }}" # Ne fait rien si cette version est déjà décompressée.
+    owner: root # Compte propriétaire des fichiers extraits.
+    group: root # Groupe propriétaire.
+  when: node_exporter_archive_presente # En simulation, l'archive n'a peut-être pas été téléchargée.
+
+- name: Déployer l'unité systemd # Lance le binaire de la version déclarée, sur l'adresse du réseau Homelab.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: node_exporter.service.j2 # Modèle situé dans templates/ du rôle.
+    dest: /etc/systemd/system/node_exporter.service # Emplacement des unités ajoutées par l'administrateur.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par systemd.
+  notify: Redémarrer node_exporter # Changement de version ou d'adresse : le service doit relire son unité.
+
+- name: Activer et démarrer node_exporter # Le service démarre aussi au boot.
+  ansible.builtin.systemd_service: # Module qui pilote systemd.
+    name: node_exporter # Service concerné.
+    daemon_reload: true # Relit l'unité si elle vient d'être créée.
+    enabled: true # Active le démarrage au boot.
+    state: started # Démarre le service s'il est arrêté.
+  when: node_exporter_archive_presente # En simulation, le binaire et l'unité n'existent peut-être pas encore.
+
+- name: Appliquer un éventuel redémarrage maintenant # La vérification suivante doit interroger la version déclarée.
+  ansible.builtin.meta: flush_handlers # Exécute tout de suite les handlers notifiés.
+
+- name: Vérifier que les métriques sont publiées # La page répond sur l'adresse prévue, comme Prometheus l'interrogera.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ node_exporter_listen_ip }}:{{ node_exporter_port }}/metrics" # Page lue par Prometheus.
+    return_content: true # Garde le texte, pour contrôler la version.
+    use_proxy: false # Connexion directe.
+  register: node_exporter_metrics # Réponse obtenue.
+  until: node_exporter_metrics.status == 200 and ('version="' ~ node_exporter_version ~ '"') in node_exporter_metrics.content # Réessaie le temps que le service démarre.
+  retries: 10 # Nombre de nouvelles tentatives.
+  delay: 2 # Secondes entre deux tentatives.
+  when: not ansible_check_mode # En simulation, le service n'a pas été modifié.

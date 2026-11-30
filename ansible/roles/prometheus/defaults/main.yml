@@ -1,0 +1,18 @@
+# Interface du rôle prometheus : valeurs par défaut, remplaçables dans host_vars ou group_vars.
+# Variables obligatoires, sans valeur par défaut :
+#   prometheus_image     : image Prometheus fixée par digest (nom@sha256:...), publiée dans le registry du NAS.
+#   prometheus_listen_ip : adresse sur laquelle l'interface et l'API sont publiées, celle du réseau Homelab.
+#
+# Le rôle exige Docker (rôle docker) et l'accès au registry (rôle registry_client).
+
+prometheus_project: prometheus # Nom du projet Compose ; Docker l'inscrit sur chaque conteneur.
+prometheus_compose_dir: /srv/compose/prometheus # Dossier qui contient le fichier Compose sur l'hôte.
+prometheus_config_dir: /srv/prometheus # Configuration générée par Ansible, montée en lecture seule.
+prometheus_data_dir: /srv/appdata/prometheus # Base de séries temporelles (TSDB) ; à garder sur le NVMe.
+prometheus_uid: 65534 # Compte « nobody » sous lequel l'image officielle exécute Prometheus.
+prometheus_port: 9090 # Port publié sur l'hôte pour l'interface web et l'API.
+prometheus_scrape_interval: 15s # Fréquence de lecture des cibles ; aussi la finesse des graphiques.
+prometheus_retention_time: 90d # Durée de conservation des séries.
+prometheus_retention_size: 20GB # Plafond de la base : les données les plus anciennes sont supprimées au-delà, même avant 90 jours.
+
+prometheus_node_targets: "{{ groups['all'] | map('extract', hostvars) | selectattr('node_exporter_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle node_exporter : celles qui déclarent node_exporter_listen_ip.

@@ -50,6 +50,8 @@ Toutes les adresses de ce tableau sont définies une seule fois, dans les [varia
 | `lab-studio` | 8123/TCP | Interface Home Assistant. Accès depuis le PC admin via `http://192.168.50.252:8123` |
 | `lab-studio` | 11434/TCP | API Ollama, publiée par Compose |
 | `lab-studio` | 10200, 10300, 10400/TCP | Piper, Whisper et openWakeWord, publiés par Compose |
+| Les quatre machines, adresse Homelab | 9100/TCP | Métriques de node_exporter, lues par Prometheus. Sur le Pi 4, écoute sur `eth0` seulement, jamais côté Bbox. Voir la [décision 004](../decisions/004-metriques.md) |
+| NAS | 9090/TCP | Interface et API de Prometheus, publiées sur l’adresse Homelab. Sans authentification |
 
 Ce tableau décrit les flux configurés et les accès confirmés. Les ports publiés par Compose ne prouvent pas la présence de restrictions par IP. Le satellite audio est actuellement à l’arrêt. Compose de la tour : [Ollama](../../ansible/roles/ollama/templates/compose.yml.j2) · [Home Assistant](../../ansible/roles/home_assistant/templates/compose.yml.j2)
 

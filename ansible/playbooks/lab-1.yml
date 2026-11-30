@@ -12,3 +12,5 @@
       tags: [dnsmasq_lan] # Permet « --tags dnsmasq_lan ».
     - role: haproxy # Relais SMB du réseau Maison vers le NAS.
       tags: [haproxy] # Permet « --tags haproxy ».
+    - role: node_exporter # Métriques du système, publiées côté Homelab seulement.
+      tags: [node_exporter] # Permet « --tags node_exporter ».

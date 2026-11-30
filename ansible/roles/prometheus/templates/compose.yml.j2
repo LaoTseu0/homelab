@@ -1,0 +1,29 @@
+# Géré par Ansible (rôle prometheus) : modifier le rôle ou ses variables, pas ce fichier.
+services: # Conteneurs du projet Compose.
+  prometheus: # Collecte et stockage des métriques.
+    image: "{{ prometheus_image }}" # Image fixée par digest dans les variables de l'hôte.
+    container_name: prometheus # Nom fixe du conteneur.
+    restart: unless-stopped # Redémarre le conteneur sauf s'il a été arrêté volontairement.
+    user: "{{ prometheus_uid }}:{{ prometheus_uid }}" # Compte de l'image, propriétaire du dossier de données.
+    command: # Remplace les options par défaut de l'image.
+      - --config.file=/etc/prometheus/prometheus.yml # Configuration générée par Ansible.
+      - --storage.tsdb.path=/prometheus # Base de séries temporelles, montée depuis le NVMe.
+      - --storage.tsdb.retention.time={{ prometheus_retention_time }} # Durée de conservation.
+      - --storage.tsdb.retention.size={{ prometheus_retention_size }} # Plafond de taille.
+      # --web.enable-lifecycle est volontairement absent : il permettrait à tout le réseau d'arrêter Prometheus par HTTP.
+    ports: # Ports publiés sur l'hôte.
+      - "{{ prometheus_listen_ip }}:{{ prometheus_port }}:9090" # Publié seulement sur l'adresse Homelab.
+    labels: # Étiquettes du conteneur.
+      homelab.prometheus.config-checksum: "{{ prometheus_config.checksum | default('pending') }}" # Change avec la configuration et force la recréation, donc sa relecture.
+    volumes: # Dossiers de l'hôte montés dans le conteneur.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ prometheus_config_dir }}" # Dossier de la configuration ; un dossier plutôt qu'un fichier, que Docker ne suivrait pas après réécriture.
+        target: /etc/prometheus # Emplacement attendu par l'image.
+        read_only: true # Prometheus ne fait que lire sa configuration.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le dossier ait été préparé par Ansible.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ prometheus_data_dir }}" # Base de séries temporelles sur l'hôte.
+        target: /prometheus # Emplacement passé à --storage.tsdb.path.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le dossier ait été préparé par Ansible.

@@ -19,3 +19,9 @@
       tags: [docker] # Permet « --tags docker ».
     - role: registry # Registry d'images privé.
       tags: [registry] # Permet « --tags registry » sur un NAS déjà configuré.
+    - role: registry_client # Le NAS télécharge aussi ses images depuis son propre registry ; après registry, qui doit tourner.
+      tags: [registry_client] # Permet « --tags registry_client ».
+    - role: node_exporter # Métriques du système, lues par Prometheus.
+      tags: [node_exporter] # Permet « --tags node_exporter ».
+    - role: prometheus # Collecte et stockage des métriques du homelab ; après registry_client, qui donne accès à son image.
+      tags: [prometheus] # Permet « --tags prometheus ».

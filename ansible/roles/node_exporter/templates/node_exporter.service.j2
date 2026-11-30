@@ -1,0 +1,26 @@
+# Géré par Ansible (rôle node_exporter) : modifier le rôle ou ses variables, pas ce fichier.
+# Version {{ node_exporter_version }}, publiée sur {{ node_exporter_listen_ip }}:{{ node_exporter_port }} seulement.
+
+[Unit]
+Description=Prometheus node_exporter - métriques du système
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User={{ node_exporter_user }}
+Group={{ node_exporter_user }}
+ExecStart={{ node_exporter_binary }} \
+  --web.listen-address={{ node_exporter_listen_ip }}:{{ node_exporter_port }}
+# Au démarrage de la machine, l'adresse DHCP peut arriver après le service : il échoue, puis réessaie.
+Restart=on-failure
+RestartSec=5
+
+# Durcissement : le service lit l'état du système mais ne peut rien modifier.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

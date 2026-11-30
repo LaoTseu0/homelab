@@ -38,6 +38,13 @@ registry_image: "registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e5
 registry_readers: # Comptes de téléchargement du port 5001, un par machine cliente, nommés <nom d'inventaire>-reader.
   - lab-studio-reader # Utilisé par lab-studio.
   - lab-forge-reader # Utilisé par lab-forge.
+  - nas-reader # Utilisé par le NAS lui-même, pour l'image de Prometheus.
 # Les mots de passe sont dans registry_reader_passwords, chiffrée dans registry-reader.yml, avec une entrée par compte ci-dessus.
 registry_readers_removed: # Anciens comptes de téléchargement à supprimer du registry.
   - lab-studio # Ancien compte unique, remplacé par lab-studio-reader.
+
+node_exporter_listen_ip: "{{ nas_address }}" # Métriques publiées sur l'adresse Homelab.
+
+# Les images du NAS sont publiées sous nas/ dans son registry, en variante linux/arm64 (voir doc/exploitation/publier-une-image.md).
+prometheus_image: "{{ registry_pull_endpoint }}/nas/prometheus@sha256:c523006440e714e0e53405b77e9f6ee668871d9855fc1c853fd43f5b990c34d2" # Prometheus v3.16.0, linux/arm64.
+prometheus_listen_ip: "{{ nas_address }}" # Interface et API publiées sur l'adresse Homelab.

@@ -1,0 +1,75 @@
+# Rôle prometheus : collecte les métriques des machines et les conserve, avec Docker Compose.
+# Prometheus va lire lui-même la page /metrics de chaque cible (modèle « pull ») ; les machines n'envoient rien.
+
+- name: Vérifier les variables du rôle # Arrête le rôle avant toute modification si l'interface est mal remplie.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: # Conditions à respecter.
+      - prometheus_image is match('^[^@ ]+@sha256:[a-f0-9]{64}$') # Référence de la forme nom@sha256:<digest>.
+      - prometheus_listen_ip in ansible_facts.all_ipv4_addresses # L'adresse existe sur cette machine.
+      - prometheus_node_targets | length > 0 # Au moins une machine à surveiller.
+    fail_msg: "prometheus_image doit être publiée dans le registry et fixée par digest (doc/exploitation/publier-une-image.md), prometheus_listen_ip doit être une IPv4 de cette machine, et au moins une machine doit déclarer node_exporter_listen_ip." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Préparer les dossiers du projet et de la configuration # Gérés par root, lus par le conteneur.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item }}" # Dossier traité pendant cette itération.
+    state: directory # Le chemin doit être un dossier.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0755' # Root modifie, les autres peuvent lire.
+  loop: # Dossiers à préparer.
+    - "{{ prometheus_compose_dir }}" # Projet Compose.
+    - "{{ prometheus_config_dir }}" # Configuration.
+
+- name: Préparer le dossier des données # Prometheus y écrit avec le compte de l'image.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ prometheus_data_dir }}" # Base de séries temporelles.
+    state: directory # Le chemin doit être un dossier.
+    owner: "{{ prometheus_uid }}" # Compte du conteneur, désigné par son numéro : il n'existe pas forcément sur l'hôte.
+    group: "{{ prometheus_uid }}" # Groupe du conteneur.
+    mode: '0755' # Le conteneur écrit, les autres peuvent lire.
+
+- name: Générer la configuration de Prometheus # Liste des cibles, tirée de l'inventaire.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: prometheus.yml.j2 # Modèle situé dans templates/ du rôle.
+    dest: "{{ prometheus_config_dir }}/prometheus.yml" # Fichier lu par Prometheus.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par le compte du conteneur.
+    backup: true # Conserve l'ancienne version du fichier.
+    validate: "/usr/bin/docker run --rm --network none --user 0:0 --entrypoint /bin/promtool -v %s:/tmp/prometheus.yml:ro {{ prometheus_image }} check config /tmp/prometheus.yml" # Refuse un fichier que promtool, livré dans l'image, juge invalide.
+  register: prometheus_config # Sa somme de contrôle est reprise par le Compose.
+
+- name: Déployer la définition Compose # Générée à partir du modèle du rôle.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: compose.yml.j2 # Modèle situé dans templates/ du rôle.
+    dest: "{{ prometheus_compose_dir }}/compose.yml" # Définition lue par Docker Compose.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous.
+    backup: true # Conserve l'ancienne version du fichier.
+    validate: /usr/bin/docker compose -f %s config --quiet # Refuse un fichier que Compose ne saurait pas lire.
+  register: prometheus_compose_file # Mémorise si le fichier a changé.
+
+- name: Démarrer le projet Compose et attendre le conteneur # Crée ou met à jour le conteneur ; une configuration modifiée le recrée.
+  community.docker.docker_compose_v2: # Module équivalent à « docker compose up -d ».
+    project_src: "{{ prometheus_compose_dir }}" # Dossier qui contient compose.yml.
+    project_name: "{{ prometheus_project }}" # Nom stable du projet.
+    state: present # Le service doit tourner.
+    pull: missing # Télécharge l'image seulement si elle manque.
+    build: never # Utilise l'image publiée.
+    wait: true # Attend que le conteneur soit démarré.
+    wait_timeout: 120 # Délai maximal en secondes.
+    remove_orphans: false # Ne retire aucun conteneur non déclaré.
+  when: not ansible_check_mode or not prometheus_compose_file.changed # En simulation, Compose lirait l'ancien fichier.
+
+- name: Vérifier que Prometheus est prêt # Au démarrage, il relit son journal (WAL) avant de répondre.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ prometheus_listen_ip }}:{{ prometheus_port }}/-/ready" # Répond 200 quand Prometheus accepte les requêtes.
+    status_code: 200 # Réponse attendue.
+    use_proxy: false # Connexion directe.
+  register: prometheus_ready # Réponse obtenue.
+  until: prometheus_ready.status == 200 # Réessaie le temps du démarrage.
+  retries: 30 # Nombre de nouvelles tentatives.
+  delay: 2 # Secondes entre deux tentatives.
+  when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.

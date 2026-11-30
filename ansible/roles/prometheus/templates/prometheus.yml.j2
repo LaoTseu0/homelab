@@ -1,0 +1,21 @@
+# Géré par Ansible (rôle prometheus) : modifier le rôle ou l'inventaire, pas ce fichier.
+# Les cibles sont générées depuis l'inventaire : une machine qui déclare node_exporter_listen_ip y apparaît.
+
+global: # Réglages communs à toutes les cibles.
+  scrape_interval: {{ prometheus_scrape_interval }} # Prometheus lit chaque page /metrics à ce rythme.
+  evaluation_interval: {{ prometheus_scrape_interval }} # Rythme d'évaluation des futures règles d'alerte.
+
+scrape_configs: # Un « job » par type de cible ; il devient le label job de chaque série.
+  - job_name: prometheus # Prometheus publie aussi ses propres métriques : séries stockées, durée des lectures…
+    static_configs: # Liste fixe de cibles.
+      - targets: ['localhost:9090'] # Lui-même, depuis l'intérieur du conteneur.
+        labels: # Labels ajoutés à toutes les séries de cette cible.
+          instance: {{ inventory_hostname }} # Nom de machine plutôt que « localhost:9090 ».
+
+  - job_name: node # Les node_exporter des machines du homelab.
+    static_configs: # Liste fixe de cibles.
+{% for machine in prometheus_node_targets %}
+      - targets: ['{{ hostvars[machine].node_exporter_listen_ip }}:{{ hostvars[machine].node_exporter_port | default(9100) }}'] # Adresse lue dans les variables de {{ machine }} ; 9100 : défaut du rôle node_exporter.
+        labels: # Labels ajoutés à toutes les séries de cette cible.
+          instance: {{ machine }} # Par défaut, instance vaudrait « IP:port » ; le nom d'inventaire est plus lisible dans les requêtes.
+{% endfor %}

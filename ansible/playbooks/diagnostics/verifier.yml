@@ -233,13 +233,15 @@
       failed_when: false # Le verdict est rendu par l'assert suivant.
       when: inventory_hostname == passerelle # Seulement sur la passerelle.
 
-    - name: "Couche 4, passerelle : relais SMB" # HAProxy tourne et écoute côté Maison.
+    - name: "Couche 4, passerelle : relais SMB et métriques" # HAProxy écoute côté Maison ; node_exporter, seulement côté Homelab.
       ansible.builtin.assert: # Module qui échoue si une condition est fausse.
         that: item.ok | bool # Condition du test en cours.
         fail_msg: "{{ item.detail }}" # Ce qui a été constaté, et ce qui était attendu.
         quiet: true # N'affiche un message qu'en cas d'échec.
       vars: # Variables propres à cette tâche.
         ecoute_attendue: "{{ hostvars[passerelle].haproxy_listen_address }}:{{ hostvars[passerelle].haproxy_port | default(445) }}" # Lu chez la passerelle pour exister sur toutes les machines ; 445 : valeur par défaut du rôle haproxy.
+        port_metriques: "{{ hostvars[passerelle].node_exporter_port | default(9100) }}" # 9100 : valeur par défaut du rôle node_exporter.
+        ecoutes_metriques: "{{ releve_ecoutes.stdout_lines | default([]) | map('split') | map(attribute=3) | select('match', '.*:' ~ port_metriques ~ '$') | list }}" # 4e colonne de ss (adresse locale) des lignes qui écoutent sur ce port.
       loop: # Un passage par test.
         - nom: HAProxy démarré # Le service tourne.
           ok: "{{ releve_haproxy.stdout | default('') == 'active' }}"
@@ -247,6 +249,9 @@
         - nom: relais SMB en écoute # Les téléphones se connectent à cette adresse.
           ok: "{{ ecoute_attendue in releve_ecoutes.stdout | default('') }}"
           detail: "Rien n'écoute sur {{ ecoute_attendue }}."
+        - nom: métriques fermées côté Maison # node_exporter écoute sur eth0, et nulle part ailleurs.
+          ok: "{{ ecoutes_metriques == [hostvars[passerelle].node_exporter_listen_ip ~ ':' ~ port_metriques] }}"
+          detail: "Écoutes sur le port {{ port_metriques }} : {{ ecoutes_metriques | join(', ') | default('aucune', true) }}. Attendu : {{ hostvars[passerelle].node_exporter_listen_ip }}:{{ port_metriques }} seulement."
       loop_control: # Réglages de la boucle.
         label: "{{ item.nom }}" # Affiche seulement le nom du test.
       when: inventory_hostname == passerelle # Seulement sur la passerelle.
@@ -321,6 +326,8 @@
     moteurs_llm: "{{ machines_jointes | map('extract', hostvars) | selectattr('ollama_image', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle ollama.
     machines_home_assistant: "{{ machines_jointes | map('extract', hostvars) | selectattr('home_assistant_images', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle home_assistant.
     machines_samba: "{{ machines_jointes | map('extract', hostvars) | selectattr('samba_users', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle samba.
+    machines_node_exporter: "{{ machines_jointes | map('extract', hostvars) | selectattr('node_exporter_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle node_exporter.
+    machines_prometheus: "{{ machines_jointes | map('extract', hostvars) | selectattr('prometheus_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle prometheus.
     port_home_assistant: 8123 # Port par défaut de Home Assistant, qui partage le réseau de l'hôte (network_mode: host).
     ports_wyoming: # Ports publiés par le Compose du rôle home_assistant.
       - { nom: whisper, port: 10300 } # Reconnaissance vocale.
@@ -386,6 +393,39 @@
       loop: "{{ machines_samba }}" # Une connexion par machine.
       ignore_errors: true # Un échec n'arrête pas les tests suivants.
       register: test_samba # Verdict, repris par le bilan.
+
+    - name: "Métriques : page de chaque node_exporter" # Ce que Prometheus lit à chaque scrape.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP ; il échoue si le statut n'est pas celui attendu.
+        url: "http://{{ hostvars[item].node_exporter_listen_ip }}:{{ hostvars[item].node_exporter_port | default(9100) }}/metrics" # 9100 : valeur par défaut du rôle node_exporter.
+        status_code: 200 # Réponse attendue.
+        timeout: 5 # Secondes d'attente au plus.
+      loop: "{{ machines_node_exporter }}" # Une requête par machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_node_exporter # Verdict, repris par le bilan.
+
+    - name: "Métriques : demander à Prometheus l'état de ses cibles" # Son API dit, pour chaque cible, si le dernier scrape a réussi.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP.
+        url: "http://{{ hostvars[item].prometheus_listen_ip }}:{{ hostvars[item].prometheus_port | default(9090) }}/api/v1/targets?state=active" # 9090 : valeur par défaut du rôle prometheus.
+        timeout: 5 # Secondes d'attente au plus.
+      loop: "{{ machines_prometheus }}" # Une requête par Prometheus.
+      register: releve_prometheus # Statut et liste des cibles, au format JSON.
+      failed_when: false # Le verdict est rendu par l'assert suivant, qui contrôle aussi les cibles.
+
+    - name: "Métriques : Prometheus lit chaque machine" # Chaque machine jointe est une cible « up » du job node.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: # Toutes les conditions doivent être vraies.
+          - item.status == 200 # L'API a répondu.
+          - cibles_hors_ligne | length == 0 # Aucune machine jointe n'échappe à Prometheus.
+        fail_msg: "{{ item.item }} : statut {{ item.status }} {{ item.msg | default('') }} ; machines non lues : {{ cibles_hors_ligne | join(', ') }}" # Statut et machines que Prometheus ne lit pas.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      vars: # Variables propres à cette tâche, recalculées pour chaque Prometheus.
+        cibles_en_ligne: "{{ item.json.data.activeTargets | default([]) | selectattr('labels.job', 'equalto', 'node') | selectattr('health', 'equalto', 'up') | map(attribute='labels.instance') | list }}" # Machines dont le dernier scrape a réussi.
+        cibles_hors_ligne: "{{ machines_node_exporter | difference(cibles_en_ligne) }}" # Machines jointes par Ansible, mais pas par Prometheus.
+      loop: "{{ releve_prometheus.results }}" # Une réponse par Prometheus.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.item }}" # Affiche seulement le nom de la machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_prometheus # Verdict, repris par le bilan.
 
 - name: Faire le bilan # Play à part, en dernier : si toutes les machines d'un play échouent, Ansible arrête le playbook entier.
   hosts: all:localhost # Les machines du premier play et le control node du second ; localhost implicite n'est pas dans all.

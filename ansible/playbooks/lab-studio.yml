@@ -20,3 +20,5 @@
       tags: [home_assistant] # Permet « --tags home_assistant » pour livrer seulement cette stack.
     - role: wyoming_satellite # Micro et haut-parleur USB reliés à Home Assistant.
       tags: [wyoming_satellite] # Permet « --tags wyoming_satellite ».
+    - role: node_exporter # Métriques du système, lues par Prometheus.
+      tags: [node_exporter] # Permet « --tags node_exporter ».

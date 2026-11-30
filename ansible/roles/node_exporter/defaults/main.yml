@@ -1,0 +1,18 @@
+# Interface du rôle node_exporter : valeurs par défaut, remplaçables dans host_vars ou group_vars.
+# Variable obligatoire, sans valeur par défaut :
+#   node_exporter_listen_ip : adresse sur laquelle les métriques sont publiées, celle du réseau Homelab
+#                             (ex. "{{ nas_address }}"). Jamais 0.0.0.0 : lab-1 a aussi une carte sur le réseau Maison.
+#
+# Le binaire officiel est installé, et non le paquet de la distribution : la version est la même sur toutes les
+# machines, donc les noms de métriques aussi. Pour changer de version, modifier node_exporter_version et les deux
+# sommes, relevées dans le fichier sha256sums.txt de la release :
+#   https://github.com/prometheus/node_exporter/releases
+
+node_exporter_version: "1.13.1" # Version publiée le 19 novembre 2026.
+node_exporter_checksums: # Somme SHA-256 de l'archive, par architecture ; une archive modifiée est refusée.
+  amd64: "5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477" # Tours x86-64.
+  arm64: "96d82b3b261803f89815b325601cbbc58f49cd8265617bfde1527211934bdd48" # Raspberry Pi 4 et 5.
+node_exporter_port: 9100 # Port d'écoute ; 9100 est le port conventionnel de node_exporter.
+node_exporter_user: node-exporter # Compte système sans shell ni dossier personnel qui exécute le service.
+node_exporter_install_root: /opt/node_exporter # Une version par sous-dossier ; un changement de version ne touche pas la précédente.
+node_exporter_download_dir: /var/cache/node_exporter # Archives téléchargées, conservées pour ne pas les retélécharger.

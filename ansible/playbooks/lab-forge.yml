@@ -16,3 +16,5 @@
       tags: [registry_client] # Permet « --tags registry_client ».
     - role: ollama # Moteur LLM sur GPU et ses modèles.
       tags: [ollama] # Permet « --tags ollama » pour livrer seulement Ollama.
+    - role: node_exporter # Métriques du système, lues par Prometheus.
+      tags: [node_exporter] # Permet « --tags node_exporter ».

@@ -7,6 +7,8 @@ haproxy_allowed_sources: # Seules ces adresses du réseau Maison peuvent utilise
   - "{{ antho_phone_address }}/32" # Premier téléphone autorisé.
   - "{{ oceane_phone_address }}/32" # Second téléphone autorisé.
 
+node_exporter_listen_ip: "{{ lab1_homelab_address }}" # Métriques publiées sur eth0 seulement : jamais côté réseau Maison (wlan0).
+
 dnsmasq_lan_domain: "{{ homelab_domain }}" # Domaine annoncé par le DHCP du Pi 4 (rôle dnsmasq_lan).
 
 dnsmasq_lan_host_records: # Machines à IP fixe, absentes du DHCP mais publiées dans le DNS.
