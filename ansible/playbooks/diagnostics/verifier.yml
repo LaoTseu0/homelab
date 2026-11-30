@@ -1,0 +1,403 @@
+# Diagnostic en lecture seule : vérifie que le homelab fonctionne, du réseau jusqu'aux services.
+# Lancement depuis ansible/ : ansible-playbook playbooks/diagnostics/verifier.yml --ask-vault-pass
+# Le mot de passe Vault est nécessaire : les variables du NAS, dont les comptes du registry, sont chiffrées.
+#
+# Complète « site.yml --check --diff » : le check compare les machines au code, ce playbook teste ce que le code produit.
+# Les valeurs attendues sont lues dans l'inventaire (group_vars, host_vars) : aucune adresse n'est recopiée ici.
+#
+# Conventions de ce fichier :
+#   releve_… : résultat d'une commande qui lit l'état d'une machine. Elle ne modifie rien et n'échoue jamais.
+#   test_…   : résultat d'un test, qui échoue s'il ne constate pas ce qui est attendu. Deux formes :
+#     - un assert, qui compare un relevé à la valeur attendue ;
+#     - un module qui contrôle lui-même son résultat : uri avec status_code, wait_for avec un port.
+#   Chaque test porte ignore_errors : un échec s'affiche en rouge, et les tests suivants s'exécutent quand même.
+#   Le dernier play fait le bilan des test_… de chaque machine ; il échoue s'il en reste un en échec,
+#   pour que la commande se termine par un code d'erreur.
+#
+# Les couches vont du bas vers le haut : si une couche échoue, les échecs des couches au-dessus en découlent souvent.
+# Piège des boucles : Ansible calcule les éléments de « loop » AVANT d'évaluer « when », sur toutes les machines,
+# y compris celles où la tâche sera sautée. Les variables des tests doivent donc exister partout : on lit celles
+# d'une autre machine avec hostvars[…], et les relevés sautés passent par default(). Sinon, une opération comme
+# « in » sur une variable absente fait échouer la tâche d'un bloc, même là où elle ne devait pas s'exécuter.
+
+- name: Vérifier chaque machine depuis elle-même # Réseau, DNS, Internet et services, vus de l'intérieur de chaque machine.
+  hosts: all # Toutes les machines de l'inventaire ; une machine éteinte apparaît en UNREACHABLE dans le récapitulatif.
+  gather_facts: true # Les facts donnent les adresses, la route par défaut et les montages.
+  become: false # Aucun test n'a besoin de sudo.
+  check_mode: false # Les relevés s'exécutent même si le playbook est lancé avec --check.
+
+  vars: # Variables du play, calculées pour chaque machine.
+    passerelle: lab-1 # Nom d'inventaire de la machine qui porte le DHCP et le DNS du Homelab (rôle dnsmasq_lan).
+    nas: nas # Nom d'inventaire du NAS : disque de données, Samba et registry.
+    annuaire: "{{ hostvars[passerelle].dnsmasq_lan_reservations + hostvars[passerelle].dnsmasq_lan_host_records }}" # Machines publiées dans le DNS, avec nom et IP : la liste qui génère la configuration de dnsmasq.
+    ma_reservation: "{{ hostvars[passerelle].dnsmasq_lan_reservations | selectattr('name', 'equalto', inventory_hostname) | first | default({}) }}" # Réservation DHCP de cette machine ; vide si elle n'en a pas.
+    client_dhcp: "{{ ma_reservation | length > 0 }}" # Vrai pour les machines qui reçoivent leur adresse du DHCP de la passerelle.
+    lecteur_registry: "{{ inventory_hostname }}-reader" # Compte de lecture de cette machine, même convention que le rôle registry_client.
+    client_registry: "{{ lecteur_registry in hostvars[nas].registry_readers }}" # Vrai si le NAS déclare un compte de lecture pour cette machine.
+    machine_gpu: "{{ nvidia_gpu_driver_branch is defined }}" # Vrai pour les machines qui reçoivent le rôle nvidia_gpu.
+    ip_internet: 1.1.1.1 # Adresse publique qui répond au ping : teste la route sans passer par le DNS.
+    url_internet: http://connectivity-check.ubuntu.com/ # Page publique qui répond 204 : teste en plus le DNS amont.
+    seuil_disque_pct: 90 # Le test du disque du NAS échoue au-delà de ce taux d'occupation.
+    marge_certificat_jours: 30 # Le test du certificat du registry échoue s'il expire dans moins de jours que cela.
+
+  tasks: # Tâches du play.
+    - name: Noter que la machine est joignable # Le play suivant ne teste que les services des machines jointes ici.
+      ansible.builtin.set_fact: # Module qui définit une variable de l'hôte, visible aussi dans les plays suivants.
+        verifier_joignable: true # Une machine éteinte n'atteint jamais cette tâche.
+
+    # Couche 1 : réseau. La machine a-t-elle la bonne adresse, et sait-elle par où sortir ?
+
+    - name: "Couche 1, réseau : adresse et route de la machine" # Le DHCP de la passerelle lui a donné l'adresse réservée.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: item.ok | bool # Condition du test en cours.
+        fail_msg: "{{ item.detail }}" # Ce qui a été constaté, et ce qui était attendu.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      loop: # Un passage par test.
+        - nom: adresse réservée # La route par défaut part de l'IP de la réservation.
+          ok: "{{ ansible_facts.default_ipv4.address | default('') == ma_reservation.ip }}"
+          detail: "Adresse {{ ansible_facts.default_ipv4.address | default('aucune') }}, attendu {{ ma_reservation.ip }}. Un ancien bail ? Renouveler le bail DHCP de la machine."
+        - nom: carte de la réservation # La route par défaut passe par la carte dont la MAC est réservée.
+          ok: "{{ ansible_facts.default_ipv4.macaddress | default('') | lower == ma_reservation.mac | lower }}"
+          detail: "La route par défaut passe par {{ ansible_facts.default_ipv4.interface | default('aucune carte') }} ({{ ansible_facts.default_ipv4.macaddress | default('?') }}), la réservation vise {{ ma_reservation.mac }}."
+        - nom: passerelle du Homelab # Les paquets vers l'extérieur partent vers la passerelle.
+          ok: "{{ ansible_facts.default_ipv4.gateway | default('') == lab1_homelab_address }}"
+          detail: "Passerelle {{ ansible_facts.default_ipv4.gateway | default('aucune') }}, attendu {{ lab1_homelab_address }}."
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.nom }}" # Affiche seulement le nom du test.
+      when: client_dhcp # Seulement pour les machines qui ont une réservation.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_reseau_client # Verdict, repris par le bilan.
+
+    - name: "Couche 1, réseau : chercher le dnsmasq du Homelab" # Il fournit le DHCP et le DNS ; NetworkManager le lance pour le profil homelab-lan.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [pgrep, -f, "dnsmasq.*--conf-dir=/etc/NetworkManager/dnsmasq-shared.d"] # Même recherche que le handler du rôle dnsmasq_lan.
+      register: releve_dnsmasq # Code retour 0 si le processus existe.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert plus bas.
+      when: inventory_hostname == passerelle # Seulement sur la passerelle.
+
+    - name: "Couche 1, réseau : lire le réglage du routage" # 1 : le noyau relaie les paquets entre eth0 (Homelab) et wlan0 (Maison).
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [cat, /proc/sys/net/ipv4/ip_forward] # NetworkManager active ce réglage en mode « shared ».
+      register: releve_routage # Valeur lue.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert plus bas.
+      when: inventory_hostname == passerelle # Seulement sur la passerelle.
+
+    - name: "Couche 1, réseau : pinguer le switch" # Seul équipement du Homelab sans SSH.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [ping, -c, '1', -W, '2', "{{ switch_address }}"] # Un seul paquet, 2 secondes d'attente au plus.
+      register: releve_switch # Code retour 0 si le switch a répondu.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert plus bas.
+      when: inventory_hostname == passerelle # Depuis la passerelle, sur le même réseau que le switch.
+
+    - name: "Couche 1, réseau : état de la passerelle" # Adresses, DHCP et DNS, routage.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: item.ok | bool # Condition du test en cours.
+        fail_msg: "{{ item.detail }}" # Ce qui a été constaté, et ce qui était attendu.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      loop: # Un passage par test.
+        - nom: IP fixe côté Homelab # eth0 porte l'adresse que les clients utilisent comme passerelle et comme DNS.
+          ok: "{{ lab1_homelab_address in ansible_facts.all_ipv4_addresses }}"
+          detail: "{{ lab1_homelab_address }} n'est sur aucune interface : le profil homelab-lan est-il actif ?"
+        - nom: bail Maison inchangé # La Bbox n'a pas changé l'adresse sur laquelle le relais SMB écoute.
+          ok: "{{ lab1_maison_address in ansible_facts.all_ipv4_addresses }}"
+          detail: "Adresses vues : {{ ansible_facts.all_ipv4_addresses | join(', ') }}. Si la Bbox a changé le bail, mettre à jour lab1_maison_address puis rejouer lab-1.yml."
+        - nom: dnsmasq démarré # Sans lui, plus de DHCP ni de DNS sur le Homelab.
+          ok: "{{ releve_dnsmasq.rc == 0 }}"
+          detail: "Aucun dnsmasq lancé pour le profil homelab-lan. Le relancer avec « nmcli connection up homelab-lan »."
+        - nom: routage activé # Sans lui, les machines du Homelab ne sortent plus.
+          ok: "{{ releve_routage.stdout | default('') == '1' }}"
+          detail: "ip_forward vaut {{ releve_routage.stdout | default('?') }}, attendu 1."
+        - nom: switch joignable # Le switch répond sur l'adresse de sa réservation.
+          ok: "{{ releve_switch.rc == 0 }}"
+          detail: "{{ switch_address }} ne répond pas au ping. La correspondance de sa réservation reste à confirmer."
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.nom }}" # Affiche seulement le nom du test.
+      when: inventory_hostname == passerelle # Seulement sur la passerelle.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_reseau_passerelle # Verdict, repris par le bilan.
+
+    # Couche 2 : DNS. Chaque nom du Homelab donne-t-il l'adresse déclarée ?
+
+    - name: "Couche 2, DNS : résoudre chaque nom du Homelab" # getent passe par le résolveur de la machine, comme n'importe quel programme.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [getent, ahostsv4, "{{ item.name }}.{{ homelab_domain }}"] # Première colonne de la réponse : l'adresse IPv4.
+      loop: "{{ annuaire }}" # Toutes les machines publiées dans le DNS.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.name }}.{{ homelab_domain }}" # Affiche seulement le nom cherché.
+      register: releve_dns # Une réponse par nom.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert suivant.
+      when: client_dhcp # Les clients du DHCP utilisent le DNS de la passerelle ; la passerelle elle-même utilise celui de la Bbox.
+
+    - name: "Couche 2, DNS : comparer aux adresses déclarées" # Seul le dnsmasq de la passerelle connaît home.arpa : une bonne réponse prouve qu'il a répondu.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: (item.stdout.split() | first | default('')) == item.item.ip # L'adresse reçue est celle de l'annuaire.
+        fail_msg: "{{ item.item.name }}.{{ homelab_domain }} donne {{ item.stdout.split() | first | default('aucune réponse') }}, attendu {{ item.item.ip }}. Si la machine est éteinte, son bail a pu expirer." # Réponse reçue et réponse attendue.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      loop: "{{ releve_dns.results | default([]) }}" # Une réponse par nom.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.item.name }}.{{ homelab_domain }}" # Affiche seulement le nom cherché.
+      when: client_dhcp # Mêmes machines que le relevé.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_dns # Verdict, repris par le bilan.
+
+    # Couche 3 : Internet. Les deux tests séparent les causes : si seul le second échoue, c'est le DNS amont.
+
+    - name: "Couche 3, Internet : pinguer une adresse publique" # Sans nom à résoudre : seuls la route, le NAT et la Bbox interviennent.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [ping, -c, '1', -W, '3', "{{ ip_internet }}"] # Un seul paquet, 3 secondes d'attente au plus.
+      register: releve_ping # Code retour 0 si l'adresse a répondu.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert suivant.
+
+    - name: "Couche 3, Internet : sortie par adresse IP" # La machine atteint Internet.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: releve_ping.rc == 0 # Le ping a reçu une réponse.
+        fail_msg: "{{ ip_internet }} ne répond pas : route par défaut, NAT de la passerelle ou accès Internet de la Bbox." # Causes possibles.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_internet_ip # Verdict, repris par le bilan.
+
+    - name: "Couche 3, Internet : page publique appelée par son nom" # Ajoute le DNS amont et le HTTP au test précédent.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP ; il échoue si le statut n'est pas celui attendu.
+        url: "{{ url_internet }}" # Page de test.
+        status_code: 204 # Réponse attendue : succès, sans contenu.
+        timeout: 5 # Secondes d'attente au plus, pour chaque essai.
+      register: test_internet_nom # Verdict, repris par le bilan.
+      until: test_internet_nom.status == 204 # Réessaie : la sortie Wi-Fi de la passerelle a des lenteurs passagères, qui ne sont pas des pannes.
+      retries: 2 # Deux nouveaux essais au plus.
+      delay: 2 # Secondes entre deux essais.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+
+    # Couche 4 : services de chaque machine.
+
+    - name: "Couche 4, NAS : lire l'état de Samba" # Le service doit tourner pour que les partages répondent.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [systemctl, is-active, smbd] # Affiche « active » si le service tourne.
+      register: releve_samba # État affiché par systemctl.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert plus bas.
+      when: inventory_hostname == nas # Seulement sur le NAS.
+
+    - name: "Couche 4, NAS : lire l'échéance du certificat du registry" # Il est valable 365 jours, et le rôle registry ne le renouvelle pas seul.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [openssl, x509, -noout, -enddate, -checkend, "{{ marge_certificat_jours * 86400 }}", -in, /srv/registry/registry.crt] # Code retour 0 s'il est encore valable après la marge ; copie publique publiée par le rôle registry.
+      register: releve_certificat # Date d'expiration et code retour.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert suivant.
+      when: inventory_hostname == nas # Seulement sur le NAS.
+
+    - name: "Couche 4, NAS : disque de données, Samba et certificat" # Ce dont dépendent les partages, Git et le registry.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: item.ok | bool # Condition du test en cours.
+        fail_msg: "{{ item.detail }}" # Ce qui a été constaté, et ce qui était attendu.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      vars: # Variables propres à cette tâche.
+        srv: "{{ ansible_facts.mounts | selectattr('mount', 'equalto', '/srv') | first | default({}) }}" # Montage de /srv relevé par les facts ; vide s'il n'est pas monté.
+        srv_occupation_pct: "{{ ((1 - srv.size_available / srv.size_total) * 100) | round(1) if srv else 100 }}" # Taux d'occupation ; 100 si /srv n'est pas monté.
+      loop: # Un passage par test.
+        - nom: NVMe monté sur /srv # Le bon disque est monté, sinon les services écriraient sur la microSD.
+          ok: "{{ srv.uuid | default('') == data_disk_uuid }}"
+          detail: "/srv : {{ srv.device | default('non monté') }}, UUID {{ srv.uuid | default('aucun') }}, attendu {{ data_disk_uuid }}."
+        - nom: place libre sur /srv # Un disque plein fait échouer les écritures du registry, de Samba et de Git.
+          ok: "{{ srv_occupation_pct | float < seuil_disque_pct }}"
+          detail: "/srv est occupé à {{ srv_occupation_pct }} %, seuil {{ seuil_disque_pct }} %."
+        - nom: Samba démarré # Les partages ne répondent pas sans lui.
+          ok: "{{ releve_samba.stdout | default('') == 'active' }}"
+          detail: "smbd est « {{ releve_samba.stdout | default('inconnu') }} »."
+        - nom: certificat du registry valide # Expiré, il bloque tous les téléchargements d'images.
+          ok: "{{ releve_certificat.rc == 0 }}"
+          detail: "{{ releve_certificat.stdout_lines | default([]) | first | default('Certificat illisible') }} : expire dans moins de {{ marge_certificat_jours }} jours. Supprimer /srv/registry/tls/registry.crt, rejouer nas.yml --tags registry, puis registry_client sur chaque client."
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.nom }}" # Affiche seulement le nom du test.
+      when: inventory_hostname == nas # Seulement sur le NAS.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_services_nas # Verdict, repris par le bilan.
+
+    - name: "Couche 4, passerelle : lire l'état de HAProxy" # Le relais SMB du réseau Maison.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [systemctl, is-active, haproxy] # Affiche « active » si le service tourne.
+      register: releve_haproxy # État affiché par systemctl.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert plus bas.
+      when: inventory_hostname == passerelle # Seulement sur la passerelle.
+
+    - name: "Couche 4, passerelle : lister les ports en écoute" # Un service démarré n'écoute pas forcément sur la bonne adresse.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [ss, -H, -l, -t, -n] # Ports TCP en écoute, adresses en chiffres, sans en-tête.
+      register: releve_ecoutes # Une ligne par port, de la forme « LISTEN 0 4096 192.168.1.84:445 0.0.0.0:* ».
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert suivant.
+      when: inventory_hostname == passerelle # Seulement sur la passerelle.
+
+    - name: "Couche 4, passerelle : relais SMB" # HAProxy tourne et écoute côté Maison.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: item.ok | bool # Condition du test en cours.
+        fail_msg: "{{ item.detail }}" # Ce qui a été constaté, et ce qui était attendu.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      vars: # Variables propres à cette tâche.
+        ecoute_attendue: "{{ hostvars[passerelle].haproxy_listen_address }}:{{ hostvars[passerelle].haproxy_port | default(445) }}" # Lu chez la passerelle pour exister sur toutes les machines ; 445 : valeur par défaut du rôle haproxy.
+      loop: # Un passage par test.
+        - nom: HAProxy démarré # Le service tourne.
+          ok: "{{ releve_haproxy.stdout | default('') == 'active' }}"
+          detail: "haproxy est « {{ releve_haproxy.stdout | default('inconnu') }} »."
+        - nom: relais SMB en écoute # Les téléphones se connectent à cette adresse.
+          ok: "{{ ecoute_attendue in releve_ecoutes.stdout | default('') }}"
+          detail: "Rien n'écoute sur {{ ecoute_attendue }}."
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.nom }}" # Affiche seulement le nom du test.
+      when: inventory_hostname == passerelle # Seulement sur la passerelle.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_services_passerelle # Verdict, repris par le bilan.
+
+    - name: "Couche 4, GPU : interroger la carte" # Le pilote est chargé et parle à la carte.
+      ansible.builtin.command: # Module qui exécute une commande sans shell.
+        argv: [nvidia-smi, '--query-gpu=name,memory.used,memory.total', '--format=csv,noheader'] # Nom de la carte et VRAM occupée.
+      register: releve_gpu # Une ligne par carte.
+      changed_when: false # Cette lecture ne modifie rien.
+      failed_when: false # Le verdict est rendu par l'assert suivant.
+      when: machine_gpu # Seulement sur les machines qui reçoivent le rôle nvidia_gpu.
+
+    - name: "Couche 4, GPU : pilote opérationnel" # Sans pilote, Ollama tournerait sur le processeur ou ne démarrerait pas.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: releve_gpu.rc == 0 # nvidia-smi a répondu.
+        fail_msg: "nvidia-smi a échoué : {{ releve_gpu.stderr | default('') }} {{ releve_gpu.msg | default('') }}" # Erreur renvoyée.
+        success_msg: "{{ releve_gpu.stdout | default('') }}" # Carte et VRAM occupée, affichées même en cas de réussite.
+      when: machine_gpu # Mêmes machines que le relevé.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_gpu # Verdict, repris par le bilan.
+
+    # Couche 5 : registry, vu par chaque machine qui en télécharge les images.
+
+    - name: "Couche 5, registry : refuser une lecture anonyme" # Une seule requête prouve : réseau vers le NAS, certificat reconnu, registry démarré, authentification active.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP ; il échoue si le statut n'est pas celui attendu.
+        url: "https://{{ registry_pull_endpoint }}/v2/" # Point d'entrée de l'API de téléchargement.
+        ca_path: "/etc/docker/certs.d/{{ registry_pull_endpoint }}/ca.crt" # Certificat installé par le rôle registry_client : celui auquel Docker fait confiance. Absent : erreur « No such file or directory ».
+        status_code: 401 # Réponse attendue sans identifiants.
+        use_proxy: false # Connexion directe.
+        use_netrc: false # N'utilise pas d'identifiants enregistrés localement.
+        timeout: 5 # Secondes d'attente au plus.
+      when: client_registry # Seulement sur les machines qui ont un compte de lecture.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_registry_anonyme # Verdict, repris par le bilan.
+
+    - name: "Couche 5, registry : se connecter avec le compte de la machine" # Le mot de passe de Vault est celui que le registry connaît.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP.
+        url: "https://{{ registry_pull_endpoint }}/v2/" # Point d'entrée de l'API de téléchargement.
+        ca_path: "/etc/docker/certs.d/{{ registry_pull_endpoint }}/ca.crt" # Même certificat que le test précédent.
+        url_username: "{{ lecteur_registry }}" # Compte de lecture de cette machine.
+        url_password: "{{ hostvars[nas].registry_reader_passwords[lecteur_registry] }}" # Mot de passe déchiffré par Vault.
+        force_basic_auth: true # Envoie les identifiants dès la première requête.
+        follow_redirects: none # Reste sur cette adresse.
+        use_proxy: false # Connexion directe.
+        timeout: 5 # Secondes d'attente au plus.
+      no_log: true # Masque le mot de passe dans la sortie ; le statut reste lisible dans la variable enregistrée.
+      register: releve_registry_compte # Réponse obtenue.
+      failed_when: false # Le verdict est rendu par l'assert suivant, qui peut afficher le statut sans le mot de passe.
+      when: client_registry # Mêmes machines que le test précédent.
+
+    - name: "Couche 5, registry : compte de lecture accepté" # Le registry répond 200 à ce compte.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: releve_registry_compte.status == 200 # Réponse attendue avec identifiants.
+        fail_msg: "Statut {{ releve_registry_compte.status }} pour {{ lecteur_registry }} : {{ 'mot de passe de Vault différent de celui du registry, rejouer nas.yml --tags registry.' if releve_registry_compte.status == 401 else releve_registry_compte.msg | default('') }}" # Statut reçu, avec une piste si le compte est refusé.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      when: client_registry # Mêmes machines que le relevé.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_registry_compte # Verdict, repris par le bilan.
+
+- name: Vérifier les services depuis le PC admin # Ce que voit un client : chaque service est appelé par le réseau, sur son port publié.
+  hosts: localhost # Le control node : Ubuntu sous WSL, sur le PC admin.
+  connection: local # Les tâches s'exécutent ici, sans SSH.
+  gather_facts: false # Aucun fact local n'est utile.
+  check_mode: false # Les requêtes partent même si le playbook est lancé avec --check.
+
+  vars: # Variables du play.
+    passerelle: lab-1 # Nom d'inventaire de la machine qui porte le DHCP et le DNS du Homelab.
+    adresses: "{{ (hostvars[passerelle].dnsmasq_lan_reservations + hostvars[passerelle].dnsmasq_lan_host_records) | items2dict(key_name='name', value_name='ip') }}" # Nom de machine vers IP. Les tests appellent les IP : le DNS a déjà été testé, un échec ici vient du service.
+    machines_jointes: "{{ groups['all'] | map('extract', hostvars) | selectattr('verifier_joignable', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui ont répondu au premier play.
+    moteurs_llm: "{{ machines_jointes | map('extract', hostvars) | selectattr('ollama_image', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle ollama.
+    machines_home_assistant: "{{ machines_jointes | map('extract', hostvars) | selectattr('home_assistant_images', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle home_assistant.
+    machines_samba: "{{ machines_jointes | map('extract', hostvars) | selectattr('samba_users', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle samba.
+    port_home_assistant: 8123 # Port par défaut de Home Assistant, qui partage le réseau de l'hôte (network_mode: host).
+    ports_wyoming: # Ports publiés par le Compose du rôle home_assistant.
+      - { nom: whisper, port: 10300 } # Reconnaissance vocale.
+      - { nom: piper, port: 10200 } # Synthèse vocale.
+      - { nom: openwakeword, port: 10400 } # Mot de réveil.
+
+  tasks: # Tâches du play.
+    - name: Signaler les machines dont les services ne sont pas testés # Une machine éteinte est déjà signalée UNREACHABLE : inutile d'ajouter un échec par service.
+      ansible.builtin.debug: # Module qui affiche une valeur.
+        msg: "Services non testés : {{ groups['all'] | difference(machines_jointes) | join(', ') }} n'a pas répondu au premier play." # Machines ignorées.
+      when: groups['all'] | difference(machines_jointes) | length > 0 # Seulement s'il en manque.
+
+    - name: "Ollama : appeler l'API de chaque moteur" # Liste les modèles installés ; le serveur doit répondre pour cela.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP.
+        url: "http://{{ adresses[item] }}:{{ hostvars[item].ollama_port | default(11434) }}/api/tags" # 11434 : valeur par défaut du rôle ollama.
+        timeout: 5 # Secondes d'attente au plus.
+      loop: "{{ moteurs_llm }}" # Une requête par moteur.
+      register: releve_ollama # Statut et liste des modèles, au format JSON.
+      failed_when: false # Le verdict est rendu par l'assert suivant, qui contrôle aussi les modèles.
+
+    - name: "Ollama : API et modèles déclarés" # Le serveur répond, et chaque modèle de ollama_models est installé.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: # Toutes les conditions doivent être vraies.
+          - item.status == 200 # L'API a répondu.
+          - modeles_manquants | length == 0 # Aucun modèle déclaré ne manque.
+        fail_msg: "{{ item.item }} : statut {{ item.status }} {{ item.msg | default('') }} ; modèles manquants : {{ modeles_manquants | join(', ') }}" # Statut et modèles absents.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      vars: # Variables propres à cette tâche, recalculées pour chaque moteur.
+        modeles_installes: "{{ item.json.models | default([]) | map(attribute='name') | list }}" # Noms complets renvoyés par Ollama, ex. nomic-embed-text:latest.
+        modeles_installes_courts: "{{ modeles_installes | map('regex_replace', ':latest$', '') | list }}" # Les mêmes sans « :latest », qu'Ollama ajoute aux noms déclarés sans étiquette.
+        modeles_manquants: "{{ hostvars[item.item].ollama_models | difference(modeles_installes + modeles_installes_courts) }}" # Modèles déclarés introuvables sous l'une ou l'autre forme.
+      loop: "{{ releve_ollama.results }}" # Une réponse par moteur.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.item }}" # Affiche seulement le nom de la machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_ollama # Verdict, repris par le bilan.
+
+    - name: "Home Assistant : interface web" # La page d'accueil répond.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP ; il échoue si le statut n'est pas celui attendu.
+        url: "http://{{ adresses[item] }}:{{ port_home_assistant }}/" # Page d'accueil.
+        status_code: 200 # Réponse attendue.
+        timeout: 5 # Secondes d'attente au plus.
+      loop: "{{ machines_home_assistant }}" # Une requête par machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_home_assistant # Verdict, repris par le bilan.
+
+    - name: "Home Assistant : services vocaux Wyoming" # Le port répond ; le protocole Wyoming lui-même n'est pas testé.
+      ansible.builtin.wait_for: # Module qui attend qu'un port s'ouvre ; il échoue s'il reste fermé.
+        host: "{{ adresses[item.0] }}" # Machine qui publie le port.
+        port: "{{ item.1.port }}" # Port publié par le Compose.
+        timeout: 3 # Secondes d'attente au plus.
+      loop: "{{ machines_home_assistant | product(ports_wyoming) | list }}" # Chaque machine, avec chaque service vocal.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.0 }} {{ item.1.nom }} ({{ item.1.port }})" # Machine, service et port.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_wyoming # Verdict, repris par le bilan.
+
+    - name: "Samba : port SMB du NAS" # Accès direct depuis le PC admin ; le relais des téléphones est testé sur la passerelle.
+      ansible.builtin.wait_for: # Module qui attend qu'un port s'ouvre ; il échoue s'il reste fermé.
+        host: "{{ adresses[item] }}" # Machine qui sert les partages.
+        port: 445 # Port SMB.
+        timeout: 3 # Secondes d'attente au plus.
+      loop: "{{ machines_samba }}" # Une connexion par machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_samba # Verdict, repris par le bilan.
+
+- name: Faire le bilan # Play à part, en dernier : si toutes les machines d'un play échouent, Ansible arrête le playbook entier.
+  hosts: all:localhost # Les machines du premier play et le control node du second ; localhost implicite n'est pas dans all.
+  gather_facts: false # Le bilan ne lit que les résultats déjà enregistrés.
+
+  tasks: # Tâches du play.
+    - name: Bilan des tests # La seule tâche qui fait échouer une machine, pour que la commande renvoie un code d'erreur.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse ; il s'exécute sur le control node, sans SSH.
+        that: tests_en_echec | length == 0 # Aucun test en échec.
+        fail_msg: "Tests en échec : {{ tests_en_echec | join(', ') }}. Le détail de chaque échec est affiché plus haut." # Liste des tests à reprendre.
+        success_msg: "Tous les tests de {{ inventory_hostname }} passent." # Message en cas de réussite.
+      vars: # Variables propres à cette tâche.
+        noms_des_tests: "{{ query('ansible.builtin.varnames', '^test_') }}" # Toutes les variables enregistrées par un test de cette machine (convention : register: test_…).
+        resultats_des_tests: "{{ query('ansible.builtin.vars', *noms_des_tests) }}" # Leurs valeurs, dans le même ordre.
+        tests_en_echec: "{{ dict(noms_des_tests | zip(resultats_des_tests)) | dict2items | selectattr('value', 'failed') | map(attribute='key') | map('regex_replace', '^test_', '') | list }}" # Noms des tests dont le verdict est un échec ; un test sauté ne compte pas.
