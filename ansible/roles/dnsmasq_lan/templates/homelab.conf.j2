@@ -1,0 +1,25 @@
+# Géré par Ansible (rôle dnsmasq_lan) : modifier host_vars/lab-1.yml ou group_vars/all.yml, pas ce fichier.
+# Lu par le dnsmasq que NetworkManager lance pour le profil {{ dnsmasq_lan_connection }}.
+{% if dnsmasq_lan_domain %}
+
+# Domaine local.
+#   domain= : annoncé aux clients par le DHCP (option 15). Windows l'ajoute alors aux noms sans point,
+#             et les noms des réservations répondent aussi en <nom>.{{ dnsmasq_lan_domain }}.
+#   local=  : les noms en .{{ dnsmasq_lan_domain }} ne partent jamais vers le DNS amont (la Bbox) :
+#             dnsmasq répond lui-même, ou dit que le nom n'existe pas.
+domain={{ dnsmasq_lan_domain }}
+local=/{{ dnsmasq_lan_domain }}/
+{% endif %}
+{% if dnsmasq_lan_host_records %}
+
+# Machines à IP fixe, hors DHCP. Format : host-record=<nom complet>,<nom court>,<IP>
+{% for host in dnsmasq_lan_host_records %}
+host-record={% if dnsmasq_lan_domain %}{{ host.name }}.{{ dnsmasq_lan_domain }},{% endif %}{{ host.name }},{{ host.ip }}
+{% endfor %}
+{% endif %}
+
+# Réservations DHCP. Format : dhcp-host=<MAC>,<IP>,<nom>
+#   la carte qui a cette MAC reçoit toujours cette IP, et le nom est publié dans le DNS.
+{% for host in dnsmasq_lan_reservations %}
+dhcp-host={{ host.mac | lower }},{{ host.ip }},{{ host.name }}
+{% endfor %}

@@ -1,7 +1,0 @@
-# Géré par Ansible (rôle dhcp_reservations) : modifier host_vars/lab-1.yml, pas ce fichier.
-# Lu par le dnsmasq que NetworkManager lance pour le profil {{ dhcp_reservations_connection }}.
-# Format : dhcp-host=<MAC>,<IP>,<nom>
-#   la carte qui a cette MAC reçoit toujours cette IP, et le nom est publié dans le DNS.
-{% for host in dhcp_reservations %}
-dhcp-host={{ host.mac | lower }},{{ host.ip }},{{ host.name }}
-{% endfor %}

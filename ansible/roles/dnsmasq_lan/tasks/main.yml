@@ -1,0 +1,56 @@
+# Rôle dnsmasq_lan : DHCP et DNS du réseau Homelab, fournis par le dnsmasq de NetworkManager sur la passerelle.
+# NetworkManager (mode « shared ») lance dnsmasq, qui lit les fichiers de dnsmasq_lan_conf_dir au démarrage.
+
+- name: Vérifier le domaine local # Un nom de domaine simple, sans point au début ni à la fin.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that:
+      - dnsmasq_lan_domain == '' or dnsmasq_lan_domain is match('^[a-z0-9-]+(\.[a-z0-9-]+)*$') # Ex. home.arpa.
+      - dnsmasq_lan_domain != 'local' # .local appartient au mDNS (avahi) : les clients ne l'enverraient pas au DNS.
+    fail_msg: "dnsmasq_lan_domain invalide : {{ dnsmasq_lan_domain }}" # Message affiché en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Vérifier le format de chaque machine # Arrête le rôle avant d'écrire un fichier faux.
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z0-9][a-z0-9-]*$') # Nom court : minuscules, chiffres et tirets, sans point.
+      - item.mac is not defined or item.mac | lower is match('^([0-9a-f]{2}:){5}[0-9a-f]{2}$') # MAC sur six octets, pour les réservations.
+      - item.ip is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$') # Adresse IPv4 ; le plan d'adressage reste dans group_vars/all.yml.
+    fail_msg: "Machine invalide : {{ item }}" # Message affiché en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+  loop: "{{ dnsmasq_lan_reservations + dnsmasq_lan_host_records }}" # Réservations et enregistrements manuels.
+  loop_control:
+    label: "{{ item.name }}" # Affiche seulement le nom dans la sortie.
+
+- name: Vérifier que chaque réservation a une MAC # Sans MAC, dnsmasq ne saurait pas à quelle carte donner l'IP.
+  ansible.builtin.assert:
+    that: dnsmasq_lan_reservations | selectattr('mac', 'undefined') | list | length == 0 # Aucune réservation sans MAC.
+    fail_msg: Chaque entrée de dnsmasq_lan_reservations doit avoir une MAC. # Message affiché en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Vérifier qu'aucune MAC, IP ou nom n'est déclaré deux fois # Deux machines sur la même IP se couperaient mutuellement.
+  ansible.builtin.assert:
+    that:
+      - dnsmasq_lan_reservations | map(attribute='mac') | map('lower') | unique | length == dnsmasq_lan_reservations | length # MAC uniques.
+      - _all | map(attribute='ip') | unique | length == _all | length # IP uniques, réservations et enregistrements confondus.
+      - _all | map(attribute='name') | unique | length == _all | length # Noms uniques, réservations et enregistrements confondus.
+    fail_msg: Une MAC, une IP ou un nom apparaît deux fois. # Message affiché en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+  vars:
+    _all: "{{ dnsmasq_lan_reservations + dnsmasq_lan_host_records }}" # Toutes les machines déclarées.
+
+- name: Écrire la configuration du réseau Homelab # Fichier lu par dnsmasq à son démarrage.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: homelab.conf.j2 # Modèle situé dans templates/ du rôle.
+    dest: "{{ dnsmasq_lan_conf_dir }}/{{ dnsmasq_lan_conf_file }}" # Dossier passé à dnsmasq par --conf-dir.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous, modifiable par root.
+    validate: /usr/sbin/dnsmasq --test --conf-file=%s # Refuse un fichier que dnsmasq ne saurait pas lire.
+  notify: Relancer le profil réseau du Homelab # dnsmasq ne relit ce fichier qu'au redémarrage.
+
+- name: Retirer les anciens fichiers du rôle # Sinon dnsmasq lirait deux fois les mêmes réservations et refuserait de démarrer.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ dnsmasq_lan_conf_dir }}/{{ item }}" # Ancien fichier dans le dossier de dnsmasq.
+    state: absent # Supprime le fichier s'il existe.
+  loop: "{{ dnsmasq_lan_obsolete_files }}" # Un passage par ancien nom.
+  notify: Relancer le profil réseau du Homelab # La suppression change aussi ce que lit dnsmasq.

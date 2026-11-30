@@ -1,0 +1,19 @@
+# Interface du rôle dnsmasq_lan : valeurs par défaut, remplaçables dans host_vars ou group_vars.
+# Le rôle complète le dnsmasq que NetworkManager lance pour un profil en mode « shared » (DHCP et DNS du LAN).
+#
+#   dnsmasq_lan_domain : domaine local (ex. home.arpa). Vide : pas de domaine.
+#     Annoncé aux clients par le DHCP, ajouté aux noms des réservations et jamais transmis au DNS amont.
+#   dnsmasq_lan_reservations : machines dont l'adresse doit rester fixe, chacune avec :
+#     name : nom publié dans le DNS (ex. lab-studio, et lab-studio.<domaine> si un domaine est défini).
+#     mac  : adresse MAC de la carte réseau (ex. 04:d9:f5:88:87:0c).
+#     ip   : adresse toujours attribuée à cette carte.
+#   dnsmasq_lan_host_records : machines à IP fixe qui ne passent pas par le DHCP, chacune avec name et ip.
+
+dnsmasq_lan_domain: "" # Aucun domaine par défaut.
+dnsmasq_lan_reservations: [] # Aucune réservation par défaut.
+dnsmasq_lan_host_records: [] # Aucun enregistrement manuel par défaut.
+dnsmasq_lan_connection: homelab-lan # Profil NetworkManager en mode « shared » qui lance dnsmasq.
+dnsmasq_lan_conf_dir: /etc/NetworkManager/dnsmasq-shared.d # Dossier lu par ce dnsmasq (option --conf-dir).
+dnsmasq_lan_conf_file: homelab.conf # Nom du fichier déposé dans ce dossier.
+dnsmasq_lan_obsolete_files: # Anciens fichiers du rôle, retirés pour que dnsmasq ne lise pas deux fois les mêmes lignes.
+  - homelab-reservations.conf # Nom utilisé quand le rôle s'appelait dhcp_reservations.

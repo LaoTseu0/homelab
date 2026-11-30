@@ -22,9 +22,15 @@ En mode `shared`, NetworkManager lance lui-même un **dnsmasq** sur `eth0`. Ce d
 
 - **DHCP** : il prête les adresses de `192.168.50.10` à `192.168.50.254`, pour des baux d’une heure (`--dhcp-range=…,3600`). Une machine allumée renouvelle son bail à mi-parcours et garde son adresse.
 - **DNS** : il relaie les requêtes Internet vers l’amont et répond lui-même pour les machines à qui il a prêté une adresse. C’est pourquoi `lab-studio` se résout sans fichier `hosts`.
-- **Réservations** : le [rôle dhcp_reservations](../../ansible/roles/dhcp_reservations/tasks/main.yml) dépose `homelab-reservations.conf` dans `/etc/NetworkManager/dnsmasq-shared.d/`, le dossier que NetworkManager passe à dnsmasq (`--conf-dir`). Chaque ligne `dhcp-host=<MAC>,<IP>,<nom>` fixe l’adresse d’une carte réseau et le nom publié dans le DNS. La liste est dans les [variables du Pi 4](../../ansible/host_vars/lab-1.yml).
+Le [rôle dnsmasq_lan](../../ansible/roles/dnsmasq_lan/tasks/main.yml) complète ce dnsmasq. Il dépose `homelab.conf` dans `/etc/NetworkManager/dnsmasq-shared.d/`, le dossier que NetworkManager passe à dnsmasq (`--conf-dir`). Les valeurs sont dans les [variables du Pi 4](../../ansible/host_vars/lab-1.yml) :
 
-dnsmasq ne relit ce dossier qu’à son démarrage. Quand le fichier change, le rôle réactive donc le profil `homelab-lan`, ce qui coupe le réseau Homelab quelques secondes. Le Pi 4 a une IP fixe sur `eth0` et n’est pas publié dans ce DNS : il reste joignable par `192.168.50.1`.
+- **Domaine `home.arpa`** (`homelab_domain`, réservé aux réseaux domestiques par la RFC 8375). `domain=` l’annonce aux clients par le DHCP, et `local=` empêche que ces noms partent vers la Bbox. Chaque machine répond en `lab-studio` et en `lab-studio.home.arpa`.
+- **Réservations** : chaque ligne `dhcp-host=<MAC>,<IP>,<nom>` fixe l’adresse d’une carte réseau et le nom publié dans le DNS.
+- **Le Pi 4 lui-même** : il a une IP fixe sur `eth0`, hors DHCP. Une ligne `host-record` le publie en `lab-1.home.arpa`.
+
+dnsmasq ne relit ce dossier qu’à son démarrage. Quand le fichier change, le rôle réactive donc le profil `homelab-lan`, ce qui coupe le réseau Homelab quelques secondes.
+
+**Pourquoi le domaine est nécessaire sous Windows :** un nom sans point, sur un PC sans suffixe DNS, n’est jamais envoyé au DNS par Windows. Il n’est cherché que par diffusion locale (mDNS, LLMNR). Avec le domaine annoncé par le DHCP, Windows complète `lab-studio` en `lab-studio.home.arpa` et pose la question au DNS. Linux, et donc WSL, envoie déjà les noms sans point au DNS. Pour qu’un PC reçoive le domaine sans attendre le renouvellement de son bail : `ipconfig /renew`.
 
 Toutes les adresses de ce tableau sont définies une seule fois, dans les [variables communes](../../ansible/group_vars/all.yml) (`nas_address`, `lab_studio_address`…). Les réservations DHCP, le relais SMB et le registry y font référence. Pour changer une adresse, la modifier là, puis rejouer les playbooks concernés : `lab-1` pour la réservation et le relais, `nas` pour le registry et son certificat. Les adresses côté Maison sont attribuées par la Bbox et ne sont pas réservées par Ansible. [Variables HAProxy](../../ansible/host_vars/lab-1.yml) · [Variables NAS](../../ansible/host_vars/nas/main.yml) · [Inventaire Ansible](../../ansible/inventory.yml)
 

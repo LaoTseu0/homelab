@@ -6,7 +6,9 @@ ansible_python_interpreter: /usr/bin/python3 # Python utilisé pour exécuter le
 # Adresses IP : la seule source de vérité. Les rôles et host_vars y font référence, sans recopier d'adresse.
 # Changer une adresse ici la change partout : réservation DHCP, relais SMB, registry et son certificat.
 
-# Réseau Homelab (192.168.50.0/24), servi par le DHCP du Pi 4 : voir dhcp_reservations dans host_vars/lab-1.yml.
+homelab_domain: home.arpa # Domaine local du réseau Homelab (RFC 8375) : lab-studio.home.arpa, nas.home.arpa…
+
+# Réseau Homelab (192.168.50.0/24), servi par le DHCP du Pi 4 : voir dnsmasq_lan_reservations dans host_vars/lab-1.yml.
 lab1_homelab_address: "192.168.50.1" # Pi 4, eth0 : IP fixe du profil homelab-lan, passerelle, DHCP et DNS.
 nas_address: "192.168.50.198" # NAS, réservation DHCP.
 lab_studio_address: "192.168.50.252" # lab-studio, réservation DHCP.
