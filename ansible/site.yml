@@ -10,3 +10,6 @@
 
 - name: Configurer lab-studio # Tour GPU.
   ansible.builtin.import_playbook: playbooks/lab-studio.yml # Inclut le playbook de la tour.
+
+- name: Configurer lab-forge # Seconde tour GPU (RTX 4090) ; peut être éteinte, elle apparaît alors en UNREACHABLE.
+  ansible.builtin.import_playbook: playbooks/lab-forge.yml # Inclut le playbook de la seconde tour.
