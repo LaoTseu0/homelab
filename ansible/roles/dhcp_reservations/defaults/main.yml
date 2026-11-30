@@ -1,0 +1,11 @@
+# Interface du rôle dhcp_reservations : valeurs par défaut, remplaçables dans host_vars ou group_vars.
+# Variable à renseigner dans host_vars :
+#   dhcp_reservations : liste des machines dont l'adresse doit rester fixe, chacune avec :
+#     name : nom publié dans le DNS de dnsmasq (ex. lab-studio).
+#     mac  : adresse MAC de la carte réseau, en minuscules (ex. 04:d9:f5:88:87:0c).
+#     ip   : adresse toujours attribuée à cette carte.
+
+dhcp_reservations: [] # Aucune réservation par défaut.
+dhcp_reservations_connection: homelab-lan # Profil NetworkManager en mode « shared » qui lance dnsmasq.
+dhcp_reservations_conf_dir: /etc/NetworkManager/dnsmasq-shared.d # Dossier lu par le dnsmasq de NetworkManager (option --conf-dir).
+dhcp_reservations_conf_file: homelab-reservations.conf # Nom du fichier déposé dans ce dossier.

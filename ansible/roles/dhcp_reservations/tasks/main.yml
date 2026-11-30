@@ -1,0 +1,33 @@
+# Rôle dhcp_reservations : adresses fixes sur le réseau Homelab, attribuées par le DHCP de la passerelle.
+# NetworkManager (mode « shared ») lance dnsmasq, qui lit les fichiers de dhcp_reservations_conf_dir au démarrage.
+
+- name: Vérifier le format de chaque réservation # Arrête le rôle avant d'écrire un fichier faux.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that:
+      - item.name is match('^[a-z0-9][a-z0-9-]*$') # Nom DNS simple : minuscules, chiffres et tirets.
+      - item.mac | lower is match('^([0-9a-f]{2}:){5}[0-9a-f]{2}$') # Six octets hexadécimaux séparés par « : ».
+      - item.ip is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$') # Adresse IPv4 ; le plan d'adressage reste dans group_vars/all.yml.
+    fail_msg: "Réservation invalide : {{ item }}" # Message affiché en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+  loop: "{{ dhcp_reservations }}" # Une vérification par machine.
+  loop_control:
+    label: "{{ item.name }}" # Affiche seulement le nom dans la sortie.
+
+- name: Vérifier qu'aucune MAC, IP ou nom n'est déclaré deux fois # Deux machines sur la même IP se couperaient mutuellement.
+  ansible.builtin.assert:
+    that:
+      - dhcp_reservations | map(attribute='mac') | map('lower') | unique | length == dhcp_reservations | length # MAC uniques.
+      - dhcp_reservations | map(attribute='ip') | unique | length == dhcp_reservations | length # IP uniques.
+      - dhcp_reservations | map(attribute='name') | unique | length == dhcp_reservations | length # Noms uniques.
+    fail_msg: Une MAC, une IP ou un nom apparaît deux fois dans dhcp_reservations. # Message affiché en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Écrire les réservations DHCP # Fichier lu par dnsmasq à son démarrage.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: homelab-reservations.conf.j2 # Modèle situé dans templates/ du rôle.
+    dest: "{{ dhcp_reservations_conf_dir }}/{{ dhcp_reservations_conf_file }}" # Dossier passé à dnsmasq par --conf-dir.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous, modifiable par root.
+    validate: /usr/sbin/dnsmasq --test --conf-file=%s # Refuse un fichier que dnsmasq ne saurait pas lire.
+  notify: Relancer le profil réseau du Homelab # dnsmasq ne relit ce fichier qu'au redémarrage.

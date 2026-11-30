@@ -10,13 +10,23 @@ La Bbox fournit l’accès Internet et le DHCP côté Maison. Le profil NetworkM
 |---|---|---|---|
 | Pi 4 | `wlan0` | `192.168.1.84` | Dernier bail Bbox observé |
 | Pi 4 | `eth0` | `192.168.50.1/24` | IP fixe |
-| NAS | Ethernet | `192.168.50.198` | Dernier bail Homelab observé |
-| PC admin | Ethernet | `192.168.50.68` | Dernier bail Homelab observé |
-| `lab-studio` | `enp4s0` | `192.168.50.252` | Dernier bail Homelab observé |
-| `lab-forge` | `enp12s0` | `192.168.50.135` | Bail Homelab observé. MAC `d8:43:ae:ba:d9:32` |
-| Switch TL-SG108PE | Administration | `192.168.50.232` | Bail Homelab observé, MAC TP-Link `30:68:93:1e:1a:54`. Correspondance avec le switch à confirmer |
+| NAS | `eth0` | `192.168.50.198` | Réservation DHCP, MAC `2c:cf:67:1e:b3:4b` |
+| PC admin | Ethernet | `192.168.50.68` | Réservation DHCP, MAC `08:bf:b8:2d:d1:e4` |
+| `lab-studio` | `enp4s0` | `192.168.50.252` | Réservation DHCP, MAC `04:d9:f5:88:87:0c` |
+| `lab-forge` | `enp12s0` | `192.168.50.135` | Réservation DHCP, MAC `d8:43:ae:ba:d9:32` |
+| Switch TL-SG108PE | Administration | `192.168.50.232` | Réservation DHCP, MAC TP-Link `30:68:93:1e:1a:54`. Correspondance avec le switch à confirmer |
 
-Les réservations DHCP restent à confirmer. Les adresses du NAS et du Pi 4 côté Maison sont utilisées par le relais SMB. L’adresse du NAS est également utilisée par le registry et son certificat. Si elle change, les configurations concernées doivent suivre. [Variables HAProxy](../../ansible/host_vars/lab-1.yml) · [Variables NAS](../../ansible/host_vars/nas/main.yml) · [Inventaire Ansible](../../ansible/inventory.yml)
+### DHCP et DNS du Homelab
+
+En mode `shared`, NetworkManager lance lui-même un **dnsmasq** sur `eth0`. Ce dnsmasq est à la fois le serveur DHCP et le serveur DNS du Homelab :
+
+- **DHCP** : il prête les adresses de `192.168.50.10` à `192.168.50.254`, pour des baux d’une heure (`--dhcp-range=…,3600`). Une machine allumée renouvelle son bail à mi-parcours et garde son adresse.
+- **DNS** : il relaie les requêtes Internet vers l’amont et répond lui-même pour les machines à qui il a prêté une adresse. C’est pourquoi `lab-studio` se résout sans fichier `hosts`.
+- **Réservations** : le [rôle dhcp_reservations](../../ansible/roles/dhcp_reservations/tasks/main.yml) dépose `homelab-reservations.conf` dans `/etc/NetworkManager/dnsmasq-shared.d/`, le dossier que NetworkManager passe à dnsmasq (`--conf-dir`). Chaque ligne `dhcp-host=<MAC>,<IP>,<nom>` fixe l’adresse d’une carte réseau et le nom publié dans le DNS. La liste est dans les [variables du Pi 4](../../ansible/host_vars/lab-1.yml).
+
+dnsmasq ne relit ce dossier qu’à son démarrage. Quand le fichier change, le rôle réactive donc le profil `homelab-lan`, ce qui coupe le réseau Homelab quelques secondes. Le Pi 4 a une IP fixe sur `eth0` et n’est pas publié dans ce DNS : il reste joignable par `192.168.50.1`.
+
+Toutes les adresses de ce tableau sont définies une seule fois, dans les [variables communes](../../ansible/group_vars/all.yml) (`nas_address`, `lab_studio_address`…). Les réservations DHCP, le relais SMB et le registry y font référence. Pour changer une adresse, la modifier là, puis rejouer les playbooks concernés : `lab-1` pour la réservation et le relais, `nas` pour le registry et son certificat. Les adresses côté Maison sont attribuées par la Bbox et ne sont pas réservées par Ansible. [Variables HAProxy](../../ansible/host_vars/lab-1.yml) · [Variables NAS](../../ansible/host_vars/nas/main.yml) · [Inventaire Ansible](../../ansible/inventory.yml)
 
 ## Flux
 

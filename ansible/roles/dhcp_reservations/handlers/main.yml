@@ -1,0 +1,22 @@
+# Handlers du rôle dhcp_reservations : exécutés une seule fois en fin de play, seulement s'ils ont été notifiés.
+
+# dnsmasq appartient à NetworkManager, pas à systemd : il n'y a pas de service « dnsmasq » à redémarrer.
+# Réactiver le profil fait arrêter puis relancer dnsmasq, qui relit alors le dossier de configuration.
+# Effet de bord : coupure de quelques secondes sur eth0 (DHCP, DNS et accès Internet du Homelab).
+# Les baux en cours sont conservés dans le fichier des baux : aucune machine ne change d'adresse.
+- name: Relancer le profil réseau du Homelab # Nom appelé par « notify » dans les tâches du rôle.
+  ansible.builtin.command: # Module qui lance une commande, sans passer par un shell.
+    argv: [nmcli, connection, up, "{{ dhcp_reservations_connection }}"] # Réactive le profil, donc relance dnsmasq.
+  async: 60 # Lance la commande en arrière-plan sur le Pi : elle va au bout même si la connexion SSH hoquette.
+  poll: 5 # Ansible revient voir toutes les 5 secondes si elle est terminée.
+  changed_when: true # Une réactivation est toujours un changement.
+  notify: Vérifier que dnsmasq a redémarré # Enchaîne la vérification.
+
+- name: Vérifier que dnsmasq a redémarré # Le DHCP et le DNS du Homelab doivent être revenus.
+  ansible.builtin.command:
+    argv: [pgrep, -f, "dnsmasq.*--conf-dir={{ dhcp_reservations_conf_dir }}"] # Cherche le dnsmasq lancé par NetworkManager.
+  register: dhcp_reservations_dnsmasq # Résultat de la recherche.
+  retries: 10 # Jusqu'à 10 essais.
+  delay: 2 # 2 secondes entre deux essais.
+  until: dhcp_reservations_dnsmasq.rc == 0 # pgrep renvoie 0 quand il trouve le processus.
+  changed_when: false # Simple lecture.

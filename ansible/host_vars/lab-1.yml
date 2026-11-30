@@ -1,7 +1,25 @@
 # Variables du Pi 4 passerelle (lab-1).
+# Les adresses IP sont définies dans group_vars/all.yml ; ce fichier ne fait qu'y faire référence.
 
-haproxy_listen_address: "192.168.1.84" # Adresse du Pi 4 côté réseau Maison, sur laquelle le relais SMB écoute.
+haproxy_listen_address: "{{ lab1_maison_address }}" # Adresse du Pi 4 côté réseau Maison, sur laquelle le relais SMB écoute.
 haproxy_backend_address: "{{ nas_address }}" # Le relais transmet les connexions au NAS.
 haproxy_allowed_sources: # Seules ces adresses du réseau Maison peuvent utiliser le relais.
-  - "192.168.1.101/32" # Premier téléphone autorisé.
-  - "192.168.1.127/32" # Second téléphone autorisé.
+  - "{{ antho_phone_address }}/32" # Premier téléphone autorisé.
+  - "{{ oceane_phone_address }}/32" # Second téléphone autorisé.
+
+dhcp_reservations: # Adresses fixes du réseau Homelab, attribuées par le DHCP du Pi 4 (rôle dhcp_reservations).
+  - name: nas # Raspberry Pi 5, carte eth0 intégrée à la carte mère.
+    mac: "2c:cf:67:1e:b3:4b"
+    ip: "{{ nas_address }}"
+  - name: lab-studio # Tour RTX 2060, carte enp4s0.
+    mac: "04:d9:f5:88:87:0c"
+    ip: "{{ lab_studio_address }}"
+  - name: lab-forge # Tour RTX 4090, carte enp12s0 (pas la carte Wi-Fi wlp13s0).
+    mac: "d8:43:ae:ba:d9:32"
+    ip: "{{ lab_forge_address }}"
+  - name: pc-admin # PC Windows, carte Realtek PCIe GbE.
+    mac: "08:bf:b8:2d:d1:e4"
+    ip: "{{ pc_admin_address }}"
+  - name: switch # TL-SG108PE, interface d'administration. MAC TP-Link vue sur .232, correspondance à confirmer.
+    mac: "30:68:93:1e:1a:54"
+    ip: "{{ switch_address }}"

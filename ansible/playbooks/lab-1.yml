@@ -1,5 +1,5 @@
 # Playbook de la passerelle : liste des rôles appliqués au Pi 4 (lab-1).
-# La connexion Wi-Fi et le profil NetworkManager du Pi 4 sont préparés à part.
+# La connexion Wi-Fi et le profil NetworkManager du Pi 4 sont préparés à part ; seules les réservations DHCP du profil homelab-lan sont gérées ici.
 # Lancement depuis ansible/ : ansible-playbook playbooks/lab-1.yml --ask-become-pass
 
 - name: Configurer la passerelle # Description du play.
@@ -8,5 +8,7 @@
   become: true # Exécute les tâches avec sudo.
 
   roles: # Rôles appliqués, dans cet ordre.
+    - role: dhcp_reservations # Adresses fixes des machines du Homelab.
+      tags: [dhcp_reservations] # Permet « --tags dhcp_reservations ».
     - role: haproxy # Relais SMB du réseau Maison vers le NAS.
       tags: [haproxy] # Permet « --tags haproxy ».
