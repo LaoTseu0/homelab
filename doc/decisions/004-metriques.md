@@ -1,6 +1,6 @@
 # 004 — Collecter les métriques avec Prometheus et node_exporter
 
-**Statut :** accepté. La phase 1 est écrite ; elle n’est pas encore déployée.
+**Statut :** accepté. La phase 1 est déployée sur les quatre machines depuis le 30 novembre 2026 ; les phases 2 à 4 restent à faire.
 **Date :** novembre 2026.
 
 ## Contexte
