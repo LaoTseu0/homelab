@@ -1,6 +1,6 @@
 # 004 — Collecter les métriques avec Prometheus et node_exporter
 
-**Statut :** accepté. La phase 1 est déployée sur les quatre machines depuis le 30 novembre 2026 ; les phases 2 à 4 restent à faire.
+**Statut :** accepté. La phase 1 est déployée sur les quatre machines depuis le 30 novembre 2026, et Grafana depuis le 1er décembre. Les règles d’alerte de la phase 2 et les phases 3 et 4 restent à faire.
 **Date :** novembre 2026.
 
 ## Contexte
@@ -23,8 +23,24 @@ Les notifications, par téléphone ou par mail, sont reportées : le moyen de co
 
 1. node_exporter et Prometheus, sans tableau de bord : lire les cibles et écrire les premières requêtes PromQL dans l’interface de Prometheus.
 2. Grafana provisionné en code (source de données et tableaux de bord versionnés), et règles d’alerte visibles dans Prometheus, sans notification.
-3. Exporters spécialisés : GPU, SMART du NVMe, conteneurs.
+3. Exporters spécialisés, dans cet ordre : les GPU des deux tours, puis l’état SMART des trois NVMe. Les conteneurs viendront ensuite. Voir [Phase 3](#phase-3--exporters-spécialisés).
 4. Alertmanager et notifications, une fois le moyen de communication choisi.
+
+## Phase 3 : exporters spécialisés
+
+Relevé du 1er décembre 2026 sur les deux tours : ce que node_exporter voit déjà, et ce qu’il ne voit pas.
+
+| Mesure | NAS | `lab-studio` | `lab-forge` |
+|---|---|---|---|
+| Température du CPU | Oui | Oui (`k10temp`) | Oui (`k10temp`) |
+| Température du NVMe | Oui (`nvme`) | Oui (`nvme`) | Oui (`nvme`) |
+| GPU : température, puissance, utilisation, mémoire, ventilateur | — | Non (RTX 2060) | Non (RTX 4090) |
+| SMART : usure, réserve, erreurs, alerte critique | Non | Non | Non |
+
+- **GPU : nvidia_gpu_exporter** sur les deux tours. Il s’appuie sur `nvidia-smi`, déjà installé par le rôle [nvidia_gpu](../../ansible/roles/nvidia_gpu/tasks/main.yml), et fonctionne sur les cartes grand public. Il donne aussi la vitesse des ventilateurs des GPU. Avant d’écrire le rôle : vérifier que le projet est maintenu et relever sa dernière version.
+- **SMART : smartctl_exporter** (prometheus-community) sur les trois machines, le NAS en priorité puisqu’il garde les données. Lire le SMART demande des droits élevés : le but est un compte dédié avec les seules capacités nécessaires plutôt que root, à vérifier avant d’écrire le rôle.
+- **Même modèle d’installation que node_exporter** : binaire officiel à version fixée, archive vérifiée par sa somme SHA-256, service systemd, écoute sur l’adresse Homelab seulement, cibles générées depuis l’inventaire, et un test dans le playbook de vérification.
+- **Les ventilateurs ne sont pas surveillés.** Sur tout le homelab, un seul ventilateur de tour serait lisible : la pompe du watercooling CPU de `lab-forge`. Une pompe ou un ventilateur en panne se voit en quelques minutes à la hausse de température du composant refroidi, que les règles d’alerte surveilleront.
 
 ## Alternatives écartées
 
@@ -32,6 +48,9 @@ Les notifications, par téléphone ou par mail, sont reportées : le moyen de co
 - **node_exporter en conteneur** : il faudrait partager le réseau, les processus et la racine de l’hôte, ce qui annule l’isolation. Sur `lab-1`, il faudrait aussi installer Docker, qui modifie le pare-feu d’une machine dont le rôle est justement de relayer les paquets.
 - **Importer le tableau de bord communautaire « Node Exporter Full »** : une centaine de panneaux écrits par d’autres. Le but est d’apprendre le PromQL ; quatre ou cinq panneaux écrits soi-même valent mieux.
 - **Grafana appelle Prometheus par l’adresse du NAS** : le trafic sortirait du conteneur pour revenir par le NAT de Docker, et dépendrait de ses règles de pare-feu entre réseaux de projets différents. Le réseau partagé est direct.
+- **DCGM exporter de NVIDIA pour les GPU** : outil officiel, mais conçu pour les GPU de datacenter. Sur les cartes GeForce, une partie des mesures manque.
+- **Pilote de la puce de capteurs de la carte mère, pour les ventilateurs des tours** : sur `lab-forge`, le pilote `nct6683` du noyau, forcé avec `force=1`, lit bien la pompe, mais il affiche un faux 86 °C sur l’entrée « Thermistor 0 », démenti par le BIOS. Sur `lab-studio`, ni `nct6775` ni aucun autre pilote du noyau ne lit la puce, et `asus_wmi_sensors` est connu pour dérégler les ventilateurs de certaines cartes ASUS quand on l’interroge souvent.
+- **liquidctl pour le watercooling H150i de `lab-forge`** : il donnerait la température du liquide, mais ces refroidisseurs peuvent se bloquer si deux programmes les lisent en même temps, et le comportement de la pompe pendant un blocage n’est pas documenté. Le Commander Core XT, qui pilote les ventilateurs du boîtier, est marqué « Broken » par liquidctl.
 - **Prometheus sur `lab-studio`** : machine qui change souvent (GPU, harness, Home Assistant). Le NAS est plus stable, a le NVMe, et l’historique des métriques est de l’état au sens de la [décision 002](002-repartition-des-roles.md).
 
 ## Compromis acceptés pour l’instant
