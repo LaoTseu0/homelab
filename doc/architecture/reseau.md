@@ -51,6 +51,7 @@ Toutes les adresses de ce tableau sont définies une seule fois, dans les [varia
 | `lab-studio` | 11434/TCP | API Ollama, publiée par Compose |
 | `lab-studio` | 10200, 10300, 10400/TCP | Piper, Whisper et openWakeWord, publiés par Compose |
 | Les quatre machines, adresse Homelab | 9100/TCP | Métriques de node_exporter, lues par Prometheus. Sur le Pi 4, écoute sur `eth0` seulement, jamais côté Bbox. Voir la [décision 004](../decisions/004-metriques.md) |
+| `lab-studio`, `lab-forge`, adresse Homelab | 9835/TCP | Métriques des GPU NVIDIA (nvidia_gpu_exporter), lues par Prometheus. Sans authentification |
 | NAS | 9090/TCP | Interface et API de Prometheus, publiées sur l’adresse Homelab. Sans authentification |
 | NAS | 3000/TCP | Interface de Grafana, publiée sur l’adresse Homelab : `http://nas.home.arpa:3000`. Compte `admin`, mot de passe dans Vault |
 

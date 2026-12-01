@@ -19,3 +19,13 @@ scrape_configs: # Un « job » par type de cible ; il devient le label job de ch
         labels: # Labels ajoutés à toutes les séries de cette cible.
           instance: {{ machine }} # Par défaut, instance vaudrait « IP:port » ; le nom d'inventaire est plus lisible dans les requêtes.
 {% endfor %}
+{% if prometheus_gpu_targets | length > 0 %}
+
+  - job_name: gpu # Les nvidia_gpu_exporter des tours GPU.
+    static_configs: # Liste fixe de cibles.
+{% for machine in prometheus_gpu_targets %}
+      - targets: ['{{ hostvars[machine].nvidia_gpu_exporter_listen_ip }}:{{ hostvars[machine].nvidia_gpu_exporter_port | default(9835) }}'] # Adresse lue dans les variables de {{ machine }} ; 9835 : défaut du rôle nvidia_gpu_exporter.
+        labels: # Labels ajoutés à toutes les séries de cette cible.
+          instance: {{ machine }} # Nom d'inventaire, comme pour le job node.
+{% endfor %}
+{% endif %}

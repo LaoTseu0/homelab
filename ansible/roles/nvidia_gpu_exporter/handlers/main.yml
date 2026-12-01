@@ -1,0 +1,8 @@
+# Handlers du rôle nvidia_gpu_exporter : exécutés une seule fois en fin de play, seulement s'ils ont été notifiés.
+
+- name: Redémarrer nvidia_gpu_exporter # Nom appelé par « notify » dans les tâches du rôle.
+  ansible.builtin.systemd_service: # Module qui pilote systemd.
+    name: nvidia_gpu_exporter # Service concerné.
+    daemon_reload: true # Relit l'unité modifiée avant le redémarrage.
+    state: restarted # Arrête puis relance le service.
+  when: not ansible_check_mode # En simulation, l'unité n'a pas été écrite.

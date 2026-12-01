@@ -4,6 +4,7 @@
 nvidia_gpu_driver_branch: 595-open # Branche du pilote Ubuntu validée avec la RTX 2060.
 
 node_exporter_listen_ip: "{{ lab_studio_address }}" # Métriques publiées sur l'adresse Homelab.
+nvidia_gpu_exporter_listen_ip: "{{ lab_studio_address }}" # Métriques du GPU publiées sur l'adresse Homelab.
 
 ollama_image: "{{ registry_pull_endpoint }}/studio/ollama@sha256:44a722d67f64752ee8d8d1d19d26d83fce0a522af9eab1eafcc6f5c4f61990f0" # Image amd64 d'Ollama.
 ollama_models: # Modèles téléchargés s'ils manquent dans le volume.

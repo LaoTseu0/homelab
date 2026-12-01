@@ -1,0 +1,28 @@
+# Géré par Ansible (rôle nvidia_gpu_exporter) : modifier le rôle ou ses variables, pas ce fichier.
+# Version {{ nvidia_gpu_exporter_version }}, publiée sur {{ nvidia_gpu_exporter_listen_ip }}:{{ nvidia_gpu_exporter_port }} seulement.
+
+[Unit]
+Description=nvidia_gpu_exporter - métriques des GPU NVIDIA
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User={{ nvidia_gpu_exporter_user }}
+Group={{ nvidia_gpu_exporter_user }}
+ExecStart={{ nvidia_gpu_exporter_binary }} \
+  --web.listen-address={{ nvidia_gpu_exporter_listen_ip }}:{{ nvidia_gpu_exporter_port }} \
+  --collect.backend={{ nvidia_gpu_exporter_backend }}
+# Au démarrage de la machine, l'adresse DHCP peut arriver après le service : il échoue, puis réessaie.
+Restart=on-failure
+RestartSec=5
+
+# Durcissement : le service lit le GPU mais ne peut rien modifier sur le disque.
+# PrivateDevices est volontairement absent : il masquerait /dev/nvidia*, dont l'exporter a besoin.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

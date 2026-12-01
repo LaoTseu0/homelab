@@ -327,6 +327,7 @@
     machines_home_assistant: "{{ machines_jointes | map('extract', hostvars) | selectattr('home_assistant_images', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle home_assistant.
     machines_samba: "{{ machines_jointes | map('extract', hostvars) | selectattr('samba_users', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle samba.
     machines_node_exporter: "{{ machines_jointes | map('extract', hostvars) | selectattr('node_exporter_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle node_exporter.
+    machines_gpu: "{{ machines_jointes | map('extract', hostvars) | selectattr('nvidia_gpu_exporter_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle nvidia_gpu_exporter.
     machines_prometheus: "{{ machines_jointes | map('extract', hostvars) | selectattr('prometheus_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle prometheus.
     machines_grafana: "{{ machines_jointes | map('extract', hostvars) | selectattr('grafana_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle grafana.
     port_home_assistant: 8123 # Port par défaut de Home Assistant, qui partage le réseau de l'hôte (network_mode: host).
@@ -404,6 +405,28 @@
       ignore_errors: true # Un échec n'arrête pas les tests suivants.
       register: test_node_exporter # Verdict, repris par le bilan.
 
+    - name: "Métriques : lire la page de chaque nvidia_gpu_exporter" # Ce que Prometheus lit à chaque scrape du job gpu.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP.
+        url: "http://{{ hostvars[item].nvidia_gpu_exporter_listen_ip }}:{{ hostvars[item].nvidia_gpu_exporter_port | default(9835) }}/metrics" # 9835 : valeur par défaut du rôle nvidia_gpu_exporter.
+        return_content: true # Garde le texte, pour y chercher le GPU.
+        timeout: 10 # Secondes d'attente au plus ; la lecture du GPU se fait pendant la requête.
+      loop: "{{ machines_gpu }}" # Une requête par tour.
+      register: releve_gpu # Statut et contenu de chaque page.
+      failed_when: false # Le verdict est rendu par l'assert suivant.
+
+    - name: "Métriques : chaque exporter lit son GPU" # La page répond et contient au moins un GPU lu par le pilote.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: # Toutes les conditions doivent être vraies.
+          - item.status == 200 # La page a répondu.
+          - "'nvidia_smi_gpu_info{' in item.content | default('')" # Sans GPU lu, cette série manque.
+        fail_msg: "{{ item.item }} : statut {{ item.status }} {{ item.msg | default('') }} ; {{ 'page sans GPU : le pilote NVIDIA répond-il (nvidia-smi) ?' if item.status == 200 else 'service nvidia_gpu_exporter arrêté ou injoignable.' }}" # Statut et piste.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      loop: "{{ releve_gpu.results }}" # Une réponse par tour.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.item }}" # Affiche seulement le nom de la machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_gpu_exporter # Verdict, repris par le bilan.
+
     - name: "Métriques : demander à Prometheus l'état de ses cibles" # Son API dit, pour chaque cible, si le dernier scrape a réussi.
       ansible.builtin.uri: # Module qui envoie une requête HTTP.
         url: "http://{{ hostvars[item].prometheus_listen_ip }}:{{ hostvars[item].prometheus_port | default(9090) }}/api/v1/targets?state=active" # 9090 : valeur par défaut du rôle prometheus.
@@ -427,6 +450,22 @@
         label: "{{ item.item }}" # Affiche seulement le nom de la machine.
       ignore_errors: true # Un échec n'arrête pas les tests suivants.
       register: test_prometheus # Verdict, repris par le bilan.
+
+    - name: "Métriques : Prometheus lit chaque GPU" # Chaque tour jointe est une cible « up » du job gpu.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: # Toutes les conditions doivent être vraies.
+          - item.status == 200 # L'API a répondu.
+          - gpu_hors_ligne | length == 0 # Aucune tour jointe n'échappe à Prometheus.
+        fail_msg: "{{ item.item }} : statut {{ item.status }} {{ item.msg | default('') }} ; GPU non lus : {{ gpu_hors_ligne | join(', ') }}. Rejouer nas.yml --tags prometheus si le job gpu manque." # Statut, tours non lues et piste.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      vars: # Variables propres à cette tâche, recalculées pour chaque Prometheus.
+        gpu_en_ligne: "{{ item.json.data.activeTargets | default([]) | selectattr('labels.job', 'equalto', 'gpu') | selectattr('health', 'equalto', 'up') | map(attribute='labels.instance') | list }}" # Tours dont le dernier scrape a réussi.
+        gpu_hors_ligne: "{{ machines_gpu | difference(gpu_en_ligne) }}" # Tours jointes par Ansible, mais pas par Prometheus.
+      loop: "{{ releve_prometheus.results }}" # Une réponse par Prometheus, relevée par la tâche « état de ses cibles ».
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.item }}" # Affiche seulement le nom de la machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_prometheus_gpu # Verdict, repris par le bilan.
 
     - name: "Métriques : Grafana interroge Prometheus" # Grafana envoie une requête de test à sa source de données.
       ansible.builtin.uri: # Module qui envoie une requête HTTP ; il échoue si le statut n'est pas celui attendu.

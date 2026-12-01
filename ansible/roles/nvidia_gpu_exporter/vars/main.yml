@@ -1,0 +1,8 @@
+# Constantes internes du rôle nvidia_gpu_exporter : à ne pas redéfinir dans l'inventaire.
+# vars/ a une priorité plus haute que host_vars, contrairement à defaults/.
+
+nvidia_gpu_exporter_archive_name: "nvidia_gpu_exporter_{{ nvidia_gpu_exporter_version }}_linux_x86_64.tar.gz" # Nom de l'archive officielle ; seules les tours x86-64 ont un GPU NVIDIA.
+nvidia_gpu_exporter_url: "https://github.com/utkuozdemir/nvidia_gpu_exporter/releases/download/v{{ nvidia_gpu_exporter_version }}/{{ nvidia_gpu_exporter_archive_name }}" # Archive officielle.
+nvidia_gpu_exporter_archive: "{{ nvidia_gpu_exporter_download_dir }}/{{ nvidia_gpu_exporter_archive_name }}" # Emplacement de l'archive sur la machine.
+nvidia_gpu_exporter_release_dir: "{{ nvidia_gpu_exporter_install_root }}/{{ nvidia_gpu_exporter_version }}" # L'archive n'a pas de dossier racine : on la décompresse dans un dossier par version.
+nvidia_gpu_exporter_binary: "{{ nvidia_gpu_exporter_release_dir }}/nvidia_gpu_exporter" # Binaire de la version déclarée.

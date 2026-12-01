@@ -1,0 +1,112 @@
+# Rôle nvidia_gpu_exporter : publie les métriques des GPU NVIDIA (température, puissance, utilisation, mémoire,
+# ventilateurs) pour Prometheus. Le service tourne sur l'hôte, comme node_exporter, sous un compte sans privilège :
+# il lit le GPU par /dev/nvidia*, ouverts à tous par le pilote, et ne peut modifier aucun réglage, réservé à root.
+
+- name: Vérifier les variables du rôle # Arrête le rôle avant toute installation si l'interface est mal remplie.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: # Conditions à respecter.
+      - ansible_facts.architecture == 'x86_64' # Seule archive téléchargée par le rôle.
+      - nvidia_gpu_exporter_listen_ip is defined # Variable obligatoire.
+      - nvidia_gpu_exporter_listen_ip is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$') # Une adresse IPv4 précise.
+      - nvidia_gpu_exporter_listen_ip != '0.0.0.0' # Toutes les cartes : jamais.
+      - nvidia_gpu_exporter_listen_ip in ansible_facts.all_ipv4_addresses # L'adresse existe sur cette machine, sinon le service ne démarrerait pas.
+      - nvidia_gpu_exporter_backend in ['nvml', 'exec'] # Méthodes de lecture proposées par le projet.
+    fail_msg: "Machine x86-64 attendue ({{ ansible_facts.architecture }}), nvidia_gpu_exporter_listen_ip doit être une IPv4 de cette machine ({{ ansible_facts.all_ipv4_addresses | join(', ') }}), et nvidia_gpu_exporter_backend vaut nvml ou exec." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Créer le groupe du service # Groupe propre au compte, référencé par l'unité systemd.
+  ansible.builtin.group: # Module qui gère les groupes Linux.
+    name: "{{ nvidia_gpu_exporter_user }}" # Même nom que le compte.
+    system: true # Groupe système.
+
+- name: Créer le compte du service # Aucun droit particulier : /dev/nvidia0 et /dev/nvidiactl sont ouverts à tous.
+  ansible.builtin.user: # Module qui gère les comptes Linux.
+    name: "{{ nvidia_gpu_exporter_user }}" # Nom du compte.
+    group: "{{ nvidia_gpu_exporter_user }}" # Groupe créé par la tâche précédente.
+    system: true # Compte système : identifiant bas, absent de l'écran de connexion.
+    shell: /usr/sbin/nologin # Aucune connexion possible.
+    create_home: false # Pas de dossier personnel.
+
+- name: Préparer les dossiers d'installation # Archives et versions décompressées.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item }}" # Dossier traité pendant cette itération.
+    state: directory # Le chemin doit être un dossier.
+    owner: root # Compte propriétaire : le service ne peut pas modifier son propre binaire.
+    group: root # Groupe propriétaire.
+    mode: '0755' # Root modifie, les autres peuvent lire et exécuter.
+  loop: # Dossiers à préparer.
+    - "{{ nvidia_gpu_exporter_download_dir }}" # Archives.
+    - "{{ nvidia_gpu_exporter_install_root }}" # Parent des versions.
+    - "{{ nvidia_gpu_exporter_release_dir }}" # Version déclarée.
+  register: nvidia_gpu_exporter_dirs # Mémorise si les dossiers viennent d'être créés.
+
+- name: Télécharger l'archive de la version déclarée # Ne retélécharge pas une archive déjà présente avec la bonne somme.
+  ansible.builtin.get_url: # Module qui télécharge un fichier depuis la machine cible.
+    url: "{{ nvidia_gpu_exporter_url }}" # Archive officielle.
+    dest: "{{ nvidia_gpu_exporter_archive }}" # Emplacement local.
+    checksum: "sha256:{{ nvidia_gpu_exporter_checksum }}" # Refuse le fichier si sa somme diffère.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous.
+  register: nvidia_gpu_exporter_download # Mémorise si l'archive vient d'être téléchargée.
+  when: not (ansible_check_mode and nvidia_gpu_exporter_dirs.changed) # En simulation, les dossiers n'ont pas été créés, et get_url exige le dossier de destination.
+
+- name: Noter si l'archive est réellement présente # En simulation d'une première installation, les tâches suivantes n'ont rien sur quoi travailler.
+  ansible.builtin.set_fact: # Module qui définit une variable de l'hôte.
+    nvidia_gpu_exporter_archive_presente: "{{ not ansible_check_mode or (nvidia_gpu_exporter_download is not skipped and not nvidia_gpu_exporter_download.changed) }}" # Vrai en exécution réelle, ou en simulation si l'archive était déjà là.
+
+- name: Décompresser la version déclarée # L'archive contient le binaire, la licence et le README, sans dossier racine.
+  ansible.builtin.unarchive: # Module qui décompresse une archive.
+    src: "{{ nvidia_gpu_exporter_archive }}" # Archive vérifiée par la tâche précédente.
+    dest: "{{ nvidia_gpu_exporter_release_dir }}" # Dossier de la version.
+    remote_src: true # L'archive est déjà sur la machine cible.
+    creates: "{{ nvidia_gpu_exporter_binary }}" # Ne fait rien si cette version est déjà décompressée.
+    owner: root # Compte propriétaire des fichiers extraits.
+    group: root # Groupe propriétaire.
+  when: nvidia_gpu_exporter_archive_presente # En simulation, l'archive n'a peut-être pas été téléchargée.
+
+- name: Lire le binaire décompressé # Vérifie que l'archive avait bien la forme attendue.
+  ansible.builtin.stat: # Module qui lit les propriétés d'un fichier.
+    path: "{{ nvidia_gpu_exporter_binary }}" # Binaire attendu.
+  register: nvidia_gpu_exporter_binary_stat # Existence et droits.
+  when: nvidia_gpu_exporter_archive_presente # Rien à lire si l'archive manque en simulation.
+
+- name: Vérifier que le binaire est en place # Une archive de forme différente laisserait l'unité pointer vers un fichier absent.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: # Conditions à respecter.
+      - nvidia_gpu_exporter_binary_stat.stat.exists # Le fichier existe.
+      - nvidia_gpu_exporter_binary_stat.stat.executable # Il est exécutable.
+    fail_msg: "{{ nvidia_gpu_exporter_binary }} est absent ou non exécutable : vérifier le contenu de {{ nvidia_gpu_exporter_archive }}." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+  when: nvidia_gpu_exporter_archive_presente # Rien à vérifier si l'archive manque en simulation.
+
+- name: Déployer l'unité systemd # Lance le binaire de la version déclarée, sur l'adresse du réseau Homelab.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: nvidia_gpu_exporter.service.j2 # Modèle situé dans templates/ du rôle.
+    dest: /etc/systemd/system/nvidia_gpu_exporter.service # Emplacement des unités ajoutées par l'administrateur.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par systemd.
+  notify: Redémarrer nvidia_gpu_exporter # Changement de version, d'adresse ou de méthode : le service doit relire son unité.
+
+- name: Activer et démarrer nvidia_gpu_exporter # Le service démarre aussi au boot.
+  ansible.builtin.systemd_service: # Module qui pilote systemd.
+    name: nvidia_gpu_exporter # Service concerné.
+    daemon_reload: true # Relit l'unité si elle vient d'être créée.
+    enabled: true # Active le démarrage au boot.
+    state: started # Démarre le service s'il est arrêté.
+  when: nvidia_gpu_exporter_archive_presente # En simulation, le binaire et l'unité n'existent peut-être pas encore.
+
+- name: Appliquer un éventuel redémarrage maintenant # La vérification suivante doit interroger la version déclarée.
+  ansible.builtin.meta: flush_handlers # Exécute tout de suite les handlers notifiés.
+
+- name: Vérifier que les métriques du GPU sont publiées # La page répond, et contient au moins un GPU lu par le pilote.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ nvidia_gpu_exporter_listen_ip }}:{{ nvidia_gpu_exporter_port }}/metrics" # Page lue par Prometheus.
+    return_content: true # Garde le texte, pour y chercher le GPU.
+    use_proxy: false # Connexion directe.
+  register: nvidia_gpu_exporter_metrics # Réponse obtenue.
+  until: nvidia_gpu_exporter_metrics.status == 200 and 'nvidia_smi_gpu_info{' in nvidia_gpu_exporter_metrics.content # Réessaie le temps que le service démarre ; sans GPU lu, cette série manque.
+  retries: 10 # Nombre de nouvelles tentatives.
+  delay: 2 # Secondes entre deux tentatives.
+  when: not ansible_check_mode # En simulation, le service n'a pas été modifié.

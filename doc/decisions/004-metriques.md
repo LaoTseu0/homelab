@@ -1,6 +1,6 @@
 # 004 — Collecter les métriques avec Prometheus et node_exporter
 
-**Statut :** accepté. La phase 1 est déployée sur les quatre machines depuis le 30 novembre 2026, et Grafana depuis le 1er décembre. Les règles d’alerte de la phase 2 et les phases 3 et 4 restent à faire.
+**Statut :** accepté. La phase 1 est déployée sur les quatre machines depuis le 30 novembre 2026, et Grafana et les métriques des GPU depuis le 1er décembre. Restent les règles d’alerte de la phase 2, le SMART des NVMe de la phase 3, et la phase 4.
 **Date :** novembre 2026.
 
 ## Contexte
@@ -37,7 +37,8 @@ Relevé du 1er décembre 2026 sur les deux tours : ce que node_exporter voit dé
 | GPU : température, puissance, utilisation, mémoire, ventilateur | — | Non (RTX 2060) | Non (RTX 4090) |
 | SMART : usure, réserve, erreurs, alerte critique | Non | Non | Non |
 
-- **GPU : nvidia_gpu_exporter** sur les deux tours. Il s’appuie sur `nvidia-smi`, déjà installé par le rôle [nvidia_gpu](../../ansible/roles/nvidia_gpu/tasks/main.yml), et fonctionne sur les cartes grand public. Il donne aussi la vitesse des ventilateurs des GPU. Avant d’écrire le rôle : vérifier que le projet est maintenu et relever sa dernière version.
+- **GPU : nvidia_gpu_exporter** sur les deux tours, avec le rôle [nvidia_gpu_exporter](../../ansible/roles/nvidia_gpu_exporter/tasks/main.yml), port 9835. Il fonctionne sur les cartes grand public et donne aussi la vitesse des ventilateurs des GPU. Depuis sa version 2, il lit le GPU par la bibliothèque NVML du pilote, installé par le rôle [nvidia_gpu](../../ansible/roles/nvidia_gpu/tasks/main.yml), au lieu de lancer `nvidia-smi`. Le compte du service n’a aucun privilège : `/dev/nvidia0` et `/dev/nvidiactl` sont ouverts à tous, et seul root peut modifier un réglage du GPU.
+- **Confiance dans nvidia_gpu_exporter**, vérifiée le 1er décembre 2026 : projet de 2021, mainteneur identifié, binaires construits et signés par GitHub Actions avec attestation de provenance et construction reproductible, score OpenSSF Scorecard de 7,9. Points faibles : un seul mainteneur, et des mises à jour de dépendances fusionnées par Renovate sans relecture. La version est donc fixée par sa somme SHA-256, et ne change que par une modification du dépôt.
 - **SMART : smartctl_exporter** (prometheus-community) sur les trois machines, le NAS en priorité puisqu’il garde les données. Lire le SMART demande des droits élevés : le but est un compte dédié avec les seules capacités nécessaires plutôt que root, à vérifier avant d’écrire le rôle.
 - **Même modèle d’installation que node_exporter** : binaire officiel à version fixée, archive vérifiée par sa somme SHA-256, service systemd, écoute sur l’adresse Homelab seulement, cibles générées depuis l’inventaire, et un test dans le playbook de vérification.
 - **Les ventilateurs ne sont pas surveillés.** Sur tout le homelab, un seul ventilateur de tour serait lisible : la pompe du watercooling CPU de `lab-forge`. Une pompe ou un ventilateur en panne se voit en quelques minutes à la hausse de température du composant refroidi, que les règles d’alerte surveilleront.
@@ -64,4 +65,6 @@ Relevé du 1er décembre 2026 sur les deux tours : ce que node_exporter voit dé
 - Une nouvelle machine est surveillée dès qu’elle déclare `node_exporter_listen_ip` et reçoit le rôle.
 - Le mot de passe admin de Grafana suit Vault : Grafana ne le lit qu’à la création de sa base, alors le rôle l’essaie à chaque passage et le réinitialise par la CLI de Grafana s’il est refusé.
 - Changer de version de node_exporter : modifier `node_exporter_version` et les deux sommes, puis rejouer le rôle sur chaque machine.
-- Le [playbook de vérification](../../ansible/playbooks/diagnostics/verifier.yml) contrôle que chaque page `/metrics` répond, que Prometheus lit chaque machine jointe, et que les métriques de `lab-1` restent fermées côté Maison.
+- Changer de version de nvidia_gpu_exporter : modifier `nvidia_gpu_exporter_version` et sa somme, relue dans `checksums.txt` de la release, puis rejouer le rôle sur les deux tours.
+- Après une mise à jour du pilote NVIDIA, redémarrer la tour : tant que l’ancien module du noyau est chargé, NVML répond « Driver/library version mismatch », pour l’exporter comme pour `nvidia-smi`.
+- Le [playbook de vérification](../../ansible/playbooks/diagnostics/verifier.yml) contrôle que chaque page `/metrics` répond, que chaque exporter GPU lit sa carte, que Prometheus lit chaque machine et chaque GPU joints, et que les métriques de `lab-1` restent fermées côté Maison.

@@ -13,3 +13,4 @@ ollama_image: "{{ registry_pull_endpoint }}/studio/ollama@sha256:44a722d67f64752
 ollama_models: [] # Aucun modèle téléchargé automatiquement pour l'instant.
 
 node_exporter_listen_ip: "{{ lab_forge_address }}" # Métriques publiées sur l'adresse Homelab.
+nvidia_gpu_exporter_listen_ip: "{{ lab_forge_address }}" # Métriques du GPU publiées sur l'adresse Homelab.

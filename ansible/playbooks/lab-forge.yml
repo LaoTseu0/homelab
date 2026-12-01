@@ -20,3 +20,5 @@
       tags: [ollama] # Permet « --tags ollama » pour livrer seulement Ollama.
     - role: node_exporter # Métriques du système, lues par Prometheus.
       tags: [node_exporter] # Permet « --tags node_exporter ».
+    - role: nvidia_gpu_exporter # Métriques du GPU, lues par Prometheus ; après nvidia_gpu, qui installe le pilote.
+      tags: [nvidia_gpu_exporter] # Permet « --tags nvidia_gpu_exporter ».
