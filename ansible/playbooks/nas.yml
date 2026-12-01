@@ -27,3 +27,5 @@
       tags: [prometheus] # Permet « --tags prometheus ».
     - role: grafana # Tableaux de bord sur Prometheus ; après prometheus, dont il rejoint le réseau Docker.
       tags: [grafana] # Permet « --tags grafana ».
+    - role: kiosk # Tableau de bord en plein écran sur la sortie HDMI ; après grafana, qui doit répondre sans connexion.
+      tags: [kiosk] # Permet « --tags kiosk ».

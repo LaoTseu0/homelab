@@ -28,7 +28,7 @@ Relevé effectué directement sous Windows le 19 novembre 2026.
 | Contrôleur de stockage | HAT PCIe/NVMe Seeed Studio. Modèle exact, réglages PCIe et liaison négociée à relever |
 | Système | Raspberry Pi OS 64 bits, base Debian Trixie. Version du noyau à relever |
 | Rôle | L’état du homelab, dont le second cerveau versionné dans Git. Voir la [décision 002](../decisions/002-repartition-des-roles.md) |
-| Services | Samba, Git et node_exporter sur l’hôte. Registry Distribution, Prometheus et Grafana conteneurisés. Rôles appliqués dans le [playbook du NAS](../../ansible/playbooks/nas.yml), réglages dans les [variables NAS](../../ansible/host_vars/nas/main.yml) |
+| Services | Samba, Git et node_exporter sur l’hôte. Registry Distribution, Prometheus et Grafana conteneurisés. Tableau de bord en plein écran sur la sortie HDMI, avec cage et Chromium ([Écran du NAS](../exploitation/ecran-du-nas.md)). Rôles appliqués dans le [playbook du NAS](../../ansible/playbooks/nas.yml), réglages dans les [variables NAS](../../ansible/host_vars/nas/main.yml) |
 
 ## Passerelle — `lab-rpi4-1`
 

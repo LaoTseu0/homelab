@@ -1,0 +1,63 @@
+# Géré par Ansible (rôle kiosk) : modifier le rôle ou ses variables, pas ce fichier.
+# Affiche {{ kiosk_url }} en plein écran sur la sortie HDMI.
+# D'après l'unité d'exemple du projet cage : https://github.com/cage-kiosk/cage/wiki/Starting-Cage-on-boot-with-systemd
+# Diagnostic : journalctl -u kiosk -b
+
+[Unit]
+Description=Écran du NAS - tableau de bord Grafana en plein écran (cage et Chromium)
+# Après l'ouverture des connexions, et avec logind, qui donne l'accès à l'écran.
+After=systemd-user-sessions.service network-online.target docker.service
+Wants=network-online.target dbus.socket systemd-logind.service
+After=dbus.socket systemd-logind.service
+# La console {{ kiosk_tty }} est occupée par l'affichage : son invite de connexion n'est pas lancée.
+Conflicts=getty@{{ kiosk_tty }}.service
+After=getty@{{ kiosk_tty }}.service
+# Sans console virtuelle, rien à afficher.
+ConditionPathExists=/dev/{{ kiosk_tty }}
+# Ne renonce jamais à redémarrer : l'écran doit revenir seul après une panne de Grafana ou du navigateur.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User={{ kiosk_user }}
+# Session logind complète sur la console, ouverte par /etc/pam.d/kiosk.
+PAMName=kiosk
+TTYPath=/dev/{{ kiosk_tty }}
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+# Échoue si la console n'est pas disponible, plutôt que de tourner sans écran.
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+# Inscrit la session dans utmp, visible avec « w » et « who », comme une connexion sur la console.
+UtmpIdentifier={{ kiosk_tty }}
+UtmpMode=user
+
+# Dossier personnel du compte : /run est en mémoire. Le profil et le cache de Chromium n'écrivent pas sur la microSD.
+RuntimeDirectory={{ kiosk_user }}
+RuntimeDirectoryMode=0700
+
+# Au démarrage du NAS, Grafana arrive après : attendre qu'il réponde évite une page d'erreur figée.
+ExecStartPre=/bin/sh -c 'until /usr/bin/curl --silent --fail --max-time 5 --output /dev/null {{ kiosk_grafana_base_url }}/api/health; do sleep 5; done'
+TimeoutStartSec=15min
+
+# -s : autorise Ctrl+Alt+F2 vers une autre console, pour intervenir au clavier sur le NAS.
+ExecStart=/usr/bin/cage -s -- /usr/bin/chromium \
+  --ozone-platform=wayland \
+  --kiosk \
+  --incognito \
+  --noerrdialogs \
+  --disable-infobars \
+  --disable-session-crashed-bubble \
+  --disable-features=Translate \
+  --no-first-run \
+  --password-store=basic \
+  --hide-scrollbars \
+  --disk-cache-size=33554432 \
+  "{{ kiosk_url | replace('%', '%%') }}"
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

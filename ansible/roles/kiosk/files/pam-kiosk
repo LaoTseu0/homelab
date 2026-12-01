@@ -1,0 +1,8 @@
+# Géré par Ansible (rôle kiosk) : modifier le rôle, pas ce fichier.
+# Pile PAM de l'unité kiosk.service (PAMName=kiosk). systemd n'exécute que les sections account et session :
+# pam_systemd ouvre une session logind sur la console, qui donne à cage l'accès à l'écran sans être root.
+
+auth     required pam_unix.so nullok
+account  required pam_unix.so
+session  required pam_unix.so
+session  required pam_systemd.so

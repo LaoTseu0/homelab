@@ -51,4 +51,8 @@ prometheus_listen_ip: "{{ nas_address }}" # Interface et API publiées sur l'adr
 
 grafana_image: "{{ registry_pull_endpoint }}/nas/grafana@sha256:dd3f1c1880a26ef8871476613b919864065a51c842f3cd85d280193e6e25c241" # Grafana 13.3.1, linux/arm64.
 grafana_listen_ip: "{{ nas_address }}" # Interface publiée sur l'adresse Homelab.
+grafana_anonymous_enabled: true # Lecture sans connexion, pour l'écran HDMI du NAS ; tout le réseau Homelab peut lire les tableaux de bord.
 # Le mot de passe du compte admin est dans grafana_admin_password, chiffrée dans vault.yml.
+
+# Écran branché en HDMI sur le NAS (rôle kiosk). Voir doc/exploitation/ecran-du-nas.md.
+kiosk_grafana_dashboard_uid: adx8s5h # « Homelab — Machines », lu dans son adresse /d/<uid>/… UID généré par Grafana : à reporter ici s'il change à l'export dans le dépôt.

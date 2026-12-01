@@ -170,3 +170,10 @@
   retries: 10 # Nombre de nouvelles tentatives.
   delay: 3 # Secondes entre deux tentatives.
   when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.
+
+- name: Vérifier l'accès sans connexion # Ouvert seulement si grafana_anonymous_enabled le demande, fermé sinon.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ grafana_listen_ip }}:{{ grafana_port }}/api/search?limit=1" # Recherche de tableaux de bord, sans identifiants.
+    status_code: "{{ [200] if grafana_anonymous_enabled | bool else [401] }}" # 200 en lecture anonyme, 401 si la connexion est exigée.
+    use_proxy: false # Connexion directe.
+  when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.

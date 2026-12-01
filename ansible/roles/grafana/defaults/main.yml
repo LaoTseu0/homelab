@@ -16,6 +16,7 @@ grafana_gid: 0 # Groupe de ce compte dans l'image officielle.
 grafana_port: 3000 # Port publié sur l'hôte pour l'interface web.
 grafana_root_url: "http://{{ inventory_hostname }}.{{ homelab_domain }}:{{ grafana_port }}/" # Adresse vue par le navigateur ; sert aux liens et aux redirections.
 grafana_admin_user: admin # Compte administrateur créé au premier démarrage.
+grafana_anonymous_enabled: false # true : les visiteurs non connectés lisent les tableaux de bord avec le rôle Viewer, sans rien pouvoir modifier.
 
 grafana_prometheus_network: "{{ prometheus_project | default('prometheus') }}_default" # Réseau créé par le Compose de Prometheus ; Grafana le rejoint pour l'appeler par son nom.
 grafana_prometheus_url: "http://prometheus:9090" # Adresse de Prometheus sur ce réseau : nom du conteneur et port interne.

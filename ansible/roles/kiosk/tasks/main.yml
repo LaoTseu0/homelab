@@ -1,0 +1,106 @@
+# Rôle kiosk : affiche un tableau de bord Grafana en plein écran sur la sortie HDMI, sans installer de bureau.
+# cage ouvre une session graphique minimale sur une console, et n'y lance que Chromium en mode kiosque.
+
+- name: Vérifier les variables du rôle # Arrête le rôle avant toute installation si l'interface est mal remplie.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: # Conditions à respecter.
+      - kiosk_grafana_dashboard_uid is defined # Variable obligatoire.
+      - kiosk_grafana_dashboard_uid is match('^[A-Za-z0-9_-]{1,40}$') # Forme d'un UID Grafana : lettres, chiffres, - et _, 40 caractères au plus.
+      - kiosk_tty is match('^tty[1-9]$') # Une console virtuelle.
+    fail_msg: "kiosk_grafana_dashboard_uid doit contenir l'UID du tableau de bord à afficher, lu dans son adresse /d/<uid>/… (host_vars du NAS)." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Lire la cible de démarrage # graphical.target signale un bureau, qui se disputerait l'écran avec cage.
+  ansible.builtin.command: # Module qui exécute une commande sans shell.
+    argv: [systemctl, get-default] # Cible atteinte au démarrage.
+  register: kiosk_default_target # Nom de la cible.
+  check_mode: false # Lecture exécutée aussi en simulation.
+  changed_when: false # Cette lecture ne modifie rien.
+
+- name: Vérifier que la machine démarre sans bureau # Raspberry Pi OS Lite : multi-user.target, aucun gestionnaire de connexion graphique.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: kiosk_default_target.stdout == 'multi-user.target' # Démarrage en mode console.
+    fail_msg: "La machine démarre sur {{ kiosk_default_target.stdout }} : un bureau occupe déjà l'écran. Ce rôle est prévu pour Raspberry Pi OS Lite." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Vérifier que le tableau de bord est lisible sans connexion # Le navigateur du kiosque n'a aucun identifiant.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "{{ kiosk_grafana_base_url }}/api/dashboards/uid/{{ kiosk_grafana_dashboard_uid }}" # Définition du tableau de bord, demandée sans identifiants.
+    status_code: 200 # 401 : accès anonyme fermé ; 404 : UID inconnu.
+    use_proxy: false # Connexion directe.
+  register: kiosk_dashboard # Réponse obtenue.
+  failed_when: false # L'échec est expliqué par la tâche suivante.
+  when: kiosk_active | bool and not ansible_check_mode # Écran désactivé : l'accès anonyme peut être fermé. En simulation, le rôle grafana ne l'a peut-être pas encore ouvert.
+
+- name: Expliquer un tableau de bord illisible # Message selon le code reçu.
+  ansible.builtin.fail: # Module qui arrête le play avec un message.
+    msg: >-
+      {{ kiosk_grafana_base_url }}/api/dashboards/uid/{{ kiosk_grafana_dashboard_uid }} a répondu {{ kiosk_dashboard.status }}.
+      {{ 'Accès anonyme fermé : passer grafana_anonymous_enabled à true et rejouer le rôle grafana.' if kiosk_dashboard.status == 401
+         else ('UID inconnu de Grafana : vérifier kiosk_grafana_dashboard_uid.' if kiosk_dashboard.status == 404
+         else 'Grafana ne répond pas comme prévu.') }}
+  when: kiosk_dashboard is not skipped and kiosk_dashboard.status != 200 # Seulement si le contrôle a eu lieu et a échoué.
+
+- name: Installer cage, Chromium et curl # Environ 300 Mo sur la microSD, pour Chromium et ses bibliothèques.
+  ansible.builtin.apt: # Module qui gère les paquets APT.
+    name: "{{ kiosk_packages }}" # Paquets déclarés dans defaults.
+    state: present # Installe les paquets manquants.
+    update_cache: true # Actualise la liste des paquets si elle est trop ancienne.
+    cache_valid_time: 3600 # Considère la liste comme récente pendant une heure.
+    install_recommends: false # Pas de paquets suggérés : ni bureau, ni outils graphiques en plus.
+
+- name: Créer le groupe du compte d'affichage # Groupe propre au compte.
+  ansible.builtin.group: # Module qui gère les groupes Linux.
+    name: "{{ kiosk_user }}" # Même nom que le compte.
+    system: true # Groupe système.
+
+- name: Créer le compte d'affichage # Ni mot de passe, ni shell, ni sudo, ni docker : il n'affiche qu'une page web.
+  ansible.builtin.user: # Module qui gère les comptes Linux.
+    name: "{{ kiosk_user }}" # Nom du compte.
+    group: "{{ kiosk_user }}" # Groupe créé par la tâche précédente.
+    groups: [video, render] # Accès au GPU du Pi pour l'affichage et le rendu accéléré.
+    append: true # N'enlève pas d'éventuels autres groupes.
+    system: true # Compte système : identifiant bas, absent de l'écran de connexion.
+    shell: /usr/sbin/nologin # Aucune connexion interactive.
+    home: "{{ kiosk_home }}" # Dossier en mémoire, créé par systemd au démarrage du service.
+    create_home: false # Le dossier n'existe que pendant que le service tourne.
+    password: "!" # Compte verrouillé : aucun mot de passe ne permet de s'y connecter.
+    update_password: on_create # Ne réécrit pas le mot de passe à chaque passage.
+
+- name: Déployer la pile PAM du service # Ouvre la session logind qui donne l'écran à cage.
+  ansible.builtin.copy: # Module qui copie un fichier vers l'hôte.
+    src: pam-kiosk # Fichier situé dans files/ du rôle.
+    dest: /etc/pam.d/kiosk # Nom repris par PAMName=kiosk dans l'unité.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous, comme les autres fichiers de /etc/pam.d.
+  register: kiosk_pam # Mémorise si la pile a changé.
+
+- name: Déployer l'unité systemd # cage et Chromium sur la console, avec l'adresse du tableau de bord.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: kiosk.service.j2 # Modèle situé dans templates/ du rôle.
+    dest: /etc/systemd/system/kiosk.service # Emplacement des unités ajoutées par l'administrateur.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par systemd.
+    backup: true # Conserve l'ancienne version du fichier.
+  register: kiosk_unit # Mémorise si l'unité a changé.
+
+- name: Appliquer l'état voulu de l'écran # Démarré si actif, arrêté sinon ; redémarré si l'unité ou la pile PAM a changé.
+  ansible.builtin.systemd_service: # Module qui pilote systemd.
+    name: kiosk # Service concerné.
+    daemon_reload: "{{ kiosk_unit.changed }}" # Relit l'unité seulement si elle a changé.
+    enabled: "{{ kiosk_active | bool }}" # Démarrage au boot seulement si l'écran est actif.
+    state: "{{ ('restarted' if (kiosk_unit.changed or kiosk_pam.changed) else 'started') if (kiosk_active | bool) else 'stopped' }}" # État calculé.
+  when: not (ansible_check_mode and kiosk_unit.changed) # En simulation d'une première installation, l'unité n'existe pas encore.
+
+- name: Vérifier que l'écran reste allumé # Un navigateur qui plante est relancé par systemd : le service serait vu « activating ».
+  ansible.builtin.command: # Module qui exécute une commande sans shell.
+    argv: [systemctl, is-active, kiosk] # Répond « active » si cage tourne.
+  register: kiosk_state # Réponse de systemd.
+  until: kiosk_state.stdout == 'active' # Réessaie le temps du démarrage.
+  retries: 10 # Nombre de nouvelles tentatives.
+  delay: 3 # Secondes entre deux tentatives.
+  changed_when: false # Cette lecture ne modifie rien.
+  failed_when: kiosk_state.stdout != 'active' # Échoue après les tentatives ; diagnostic avec « journalctl -u kiosk -b ».
+  when: kiosk_active | bool and not ansible_check_mode # En simulation, le service n'a pas été modifié.

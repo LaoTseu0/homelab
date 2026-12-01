@@ -11,6 +11,11 @@ services: # Conteneurs du projet Compose.
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password # Le suffixe __FILE fait lire la valeur dans ce fichier ; elle n'apparaît ni ici ni dans « docker inspect ».
       GF_SECURITY_DISABLE_GRAVATAR: "true" # Pas d'avatars téléchargés depuis Internet.
       GF_USERS_ALLOW_SIGN_UP: "false" # Personne ne peut se créer un compte depuis la page de connexion.
+      GF_AUTH_ANONYMOUS_ENABLED: "{{ 'true' if grafana_anonymous_enabled | bool else 'false' }}" # Lecture sans connexion, pour l'écran du NAS (grafana_anonymous_enabled).
+{% if grafana_anonymous_enabled | bool %}
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer # Les visiteurs anonymes lisent seulement : ni édition, ni Explore, ni administration.
+      GF_AUTH_ANONYMOUS_HIDE_VERSION: "true" # La version de Grafana n'est pas affichée aux visiteurs anonymes.
+{% endif %}
       GF_ANALYTICS_REPORTING_ENABLED: "false" # N'envoie pas de statistiques d'usage à Grafana Labs.
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false" # Les versions sont choisies dans le dépôt, par digest.
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false" # Même chose pour les plugins.

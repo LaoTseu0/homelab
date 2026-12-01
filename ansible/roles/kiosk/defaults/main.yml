@@ -1,0 +1,19 @@
+# Interface du rôle kiosk : valeurs par défaut, remplaçables dans host_vars ou group_vars.
+# Variable obligatoire, sans valeur par défaut :
+#   kiosk_grafana_dashboard_uid : UID du tableau de bord affiché, celui de son adresse /d/<uid>/…
+#
+# Le rôle affiche une page web en plein écran sur la sortie HDMI, sans bureau : cage (compositeur Wayland à une seule
+# fenêtre) lance Chromium en mode kiosque. Il suppose Grafana sur la même machine, lisible sans connexion
+# (grafana_anonymous_enabled: true dans le rôle grafana). Voir doc/exploitation/ecran-du-nas.md.
+
+kiosk_active: true # Démarre l'écran au boot ; false l'arrête sans rien désinstaller, par exemple écran débranché.
+kiosk_user: kiosk # Compte système sans mot de passe ni shell qui exécute cage et Chromium.
+kiosk_tty: tty1 # Console virtuelle occupée par l'affichage, à la place de son invite de connexion.
+kiosk_packages: # Paquets installés depuis les dépôts de Raspberry Pi OS.
+  - cage # Compositeur Wayland kiosque : une application en plein écran, sans bureau ni gestionnaire de fenêtres.
+  - chromium # Navigateur qui affiche le tableau de bord.
+  - curl # Utilisé par l'unité pour attendre que Grafana réponde avant de lancer le navigateur.
+
+kiosk_grafana_base_url: "http://{{ grafana_listen_ip }}:{{ grafana_port | default(3000) }}" # Grafana écoute sur l'adresse Homelab, pas sur 127.0.0.1 ; l'IP évite de dépendre du DNS au démarrage.
+kiosk_grafana_refresh: 1m # Intervalle de rafraîchissement des panneaux, passé dans l'adresse (refresh=…).
+kiosk_grafana_params: "kiosk&refresh={{ kiosk_grafana_refresh }}" # Paramètres d'adresse : « kiosk » masque menus et barre de navigation.

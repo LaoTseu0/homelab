@@ -58,6 +58,7 @@ Relevé du 1er décembre 2026 sur les deux tours : ce que node_exporter voit dé
 
 - **Prometheus ne voit pas la panne du NAS qui l’héberge.** Les métriques d’avant la panne restent sur le NVMe et se lisent après redémarrage. Un futur Gatus sur `lab-studio` surveillera le NAS de l’extérieur.
 - **Aucune authentification** sur node_exporter ni sur Prometheus, comme pour l’API d’Ollama : tout le réseau Homelab peut les lire. L’option `--web.enable-lifecycle` reste désactivée, pour que personne ne puisse arrêter Prometheus par HTTP.
+- **Grafana lisible sans connexion**, avec le rôle Viewer (`grafana_anonymous_enabled`), pour l’[écran du NAS](../exploitation/ecran-du-nas.md), qui n’a pas d’identifiants. Rien de plus n’est exposé : les métriques sont déjà lisibles dans Prometheus. La modification des tableaux de bord et l’administration demandent toujours le compte `admin`.
 - **`lab-forge` peut être éteinte** : sa cible apparaît alors `down`. Ce n’est pas une panne, et les futures règles d’alerte devront en tenir compte.
 
 ## Conséquences

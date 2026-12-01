@@ -1,0 +1,4 @@
+# Variables internes du rôle kiosk : calculées, elles ne se remplacent pas dans l'inventaire.
+
+kiosk_url: "{{ kiosk_grafana_base_url }}/d/{{ kiosk_grafana_dashboard_uid }}?{{ kiosk_grafana_params }}" # Page affichée par Chromium.
+kiosk_home: "/run/{{ kiosk_user }}" # Dossier personnel du compte : le RuntimeDirectory de l'unité, en mémoire, vidé à chaque arrêt.
