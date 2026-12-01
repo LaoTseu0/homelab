@@ -1,0 +1,18 @@
+# Géré par Ansible (rôle grafana) : modifier le rôle ou ses variables, pas ce fichier.
+# Sources de données créées par Grafana à son démarrage ; elles ne sont pas modifiables depuis l'interface.
+
+apiVersion: 1 # Version du format de provisioning.
+
+prune: true # Une source retirée de ce fichier est aussi retirée de Grafana.
+
+datasources: # Sources de données.
+  - name: Prometheus # Nom affiché dans l'interface.
+    uid: prometheus # Identifiant fixe : les tableaux de bord exportés y font référence.
+    type: prometheus # Type de source.
+    access: proxy # Le serveur Grafana interroge Prometheus ; le navigateur n'a pas besoin de le joindre.
+    url: {{ grafana_prometheus_url }} # Prometheus, appelé sur le réseau Docker qu'il partage avec Grafana.
+    isDefault: true # Source proposée par défaut dans un nouveau panneau.
+    editable: false # Les modifications passent par ce fichier.
+    jsonData: # Réglages propres au type Prometheus.
+      timeInterval: {{ grafana_prometheus_scrape_interval }} # Intervalle de lecture de Prometheus : $__rate_interval ne descend jamais en dessous.
+      httpMethod: POST # Les requêtes longues ne sont pas limitées par la taille d'une URL.

@@ -48,3 +48,7 @@ node_exporter_listen_ip: "{{ nas_address }}" # Métriques publiées sur l'adress
 # Les images du NAS sont publiées sous nas/ dans son registry, en variante linux/arm64 (voir doc/exploitation/publier-une-image.md).
 prometheus_image: "{{ registry_pull_endpoint }}/nas/prometheus@sha256:c523006440e714e0e53405b77e9f6ee668871d9855fc1c853fd43f5b990c34d2" # Prometheus v3.16.0, linux/arm64.
 prometheus_listen_ip: "{{ nas_address }}" # Interface et API publiées sur l'adresse Homelab.
+
+grafana_image: "{{ registry_pull_endpoint }}/nas/grafana@sha256:dd3f1c1880a26ef8871476613b919864065a51c842f3cd85d280193e6e25c241" # Grafana 13.3.1, linux/arm64.
+grafana_listen_ip: "{{ nas_address }}" # Interface publiée sur l'adresse Homelab.
+# Le mot de passe du compte admin est dans grafana_admin_password, chiffrée dans vault.yml.

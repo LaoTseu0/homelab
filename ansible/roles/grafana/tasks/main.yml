@@ -1,0 +1,172 @@
+# Rôle grafana : tableaux de bord sur les métriques de Prometheus, avec Docker Compose.
+# Tout est provisionné depuis le dépôt : la source de données Prometheus et les tableaux de bord JSON de files/dashboards/.
+# L'interface sert à construire et à lire ; ce qui doit durer est exporté en JSON et versionné.
+
+- name: Vérifier les variables du rôle # Arrête le rôle avant toute modification si l'interface est mal remplie.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: # Conditions à respecter.
+      - grafana_image is match('^[^@ ]+@sha256:[a-f0-9]{64}$') # Référence de la forme nom@sha256:<digest>.
+      - grafana_listen_ip in ansible_facts.all_ipv4_addresses # L'adresse existe sur cette machine.
+      - grafana_admin_password is defined # Le mot de passe est dans Vault.
+      - grafana_admin_password | length >= 16 # Un mot de passe long, pas un reste de test.
+    fail_msg: "grafana_image doit être publiée dans le registry et fixée par digest (doc/exploitation/publier-une-image.md), grafana_listen_ip doit être une IPv4 de cette machine, et grafana_admin_password (16 caractères au moins) doit figurer dans host_vars/nas/vault.yml." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Lire le réseau Docker de Prometheus # Grafana le rejoint ; il est créé par le projet Compose de Prometheus.
+  community.docker.docker_network_info: # Module qui lit un réseau Docker sans le modifier.
+    name: "{{ grafana_prometheus_network }}" # Réseau attendu.
+  register: grafana_prometheus_network_info # Indique s'il existe.
+
+- name: Vérifier que Prometheus est déployé # Sans son réseau, le conteneur Grafana ne pourrait pas démarrer.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: grafana_prometheus_network_info.exists # Le réseau existe.
+    fail_msg: "Le réseau {{ grafana_prometheus_network }} n'existe pas : appliquer d'abord le rôle prometheus." # Message en cas d'échec.
+    quiet: true # N'affiche que les échecs.
+
+- name: Préparer les dossiers du projet et de la configuration # Gérés par root, lus par le conteneur.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item }}" # Dossier traité pendant cette itération.
+    state: directory # Le chemin doit être un dossier.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0755' # Root modifie, les autres peuvent lire.
+  loop: # Dossiers à préparer.
+    - "{{ grafana_compose_dir }}" # Projet Compose.
+    - "{{ grafana_config_dir }}" # Racine de la configuration.
+    - "{{ grafana_config_dir }}/provisioning" # Monté sur /etc/grafana/provisioning.
+    - "{{ grafana_config_dir }}/provisioning/datasources" # Sources de données.
+    - "{{ grafana_config_dir }}/provisioning/dashboards" # Fournisseurs de tableaux de bord.
+    - "{{ grafana_config_dir }}/dashboards" # Tableaux de bord JSON.
+
+- name: Préparer le dossier des données # Grafana y écrit avec le compte de l'image.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ grafana_data_dir }}" # Base SQLite.
+    state: directory # Le chemin doit être un dossier.
+    owner: "{{ grafana_uid }}" # Compte du conteneur, désigné par son numéro : il n'existe pas sur l'hôte.
+    group: "{{ grafana_gid }}" # Groupe du conteneur.
+    mode: '0750' # Le conteneur écrit ; la base contient les sessions, les autres comptes n'y lisent rien.
+
+- name: Écrire le mot de passe admin # Lu par Grafana au premier démarrage, par GF_SECURITY_ADMIN_PASSWORD__FILE.
+  ansible.builtin.copy: # Module qui écrit un fichier.
+    content: "{{ grafana_admin_password }}" # Mot de passe déchiffré par Vault.
+    dest: "{{ grafana_config_dir }}/admin_password" # Fichier monté comme secret Compose.
+    owner: "{{ grafana_uid }}" # Lisible par le compte du conteneur…
+    group: "{{ grafana_gid }}" # …
+    mode: '0400' # …et par lui seul.
+  no_log: true # Masque le mot de passe dans la sortie.
+
+- name: Générer la source de données Prometheus # Créée par Grafana à son démarrage.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: datasources.yml.j2 # Modèle situé dans templates/ du rôle.
+    dest: "{{ grafana_config_dir }}/provisioning/datasources/homelab.yml" # Fichier lu par Grafana.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par le compte du conteneur.
+  register: grafana_datasources # Sa somme de contrôle est reprise par le Compose.
+
+- name: Générer le fournisseur de tableaux de bord # Indique à Grafana le dossier des JSON.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: dashboards.yml.j2 # Modèle situé dans templates/ du rôle.
+    dest: "{{ grafana_config_dir }}/provisioning/dashboards/homelab.yml" # Fichier lu par Grafana.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par le compte du conteneur.
+  register: grafana_providers # Sa somme de contrôle est reprise par le Compose.
+
+- name: Copier les tableaux de bord du dépôt # Grafana relit le dossier toutes les 30 secondes : pas de redémarrage.
+  ansible.builtin.copy: # Module qui copie un fichier vers l'hôte.
+    src: "{{ item }}" # Fichier JSON du dépôt.
+    dest: "{{ grafana_config_dir }}/dashboards/{{ item | basename }}" # Même nom sur l'hôte.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par le compte du conteneur.
+    validate: /usr/bin/python3 -m json.tool %s # Refuse un fichier qui n'est pas du JSON valide.
+  loop: "{{ grafana_dashboards }}" # Un fichier par tableau de bord.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item | basename }}" # Affiche seulement le nom du fichier.
+
+- name: Lister les tableaux de bord présents sur l'hôte # Pour retirer ceux qui ont quitté le dépôt.
+  ansible.builtin.find: # Module qui liste des fichiers.
+    paths: "{{ grafana_config_dir }}/dashboards" # Dossier des JSON.
+    patterns: "*.json" # Seulement les tableaux de bord.
+  register: grafana_dashboards_on_host # Fichiers trouvés.
+
+- name: Retirer les tableaux de bord absents du dépôt # Grafana les supprime alors de l'interface (disableDeletion: false).
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item.path }}" # Fichier en trop.
+    state: absent # Le fichier doit disparaître.
+  loop: "{{ grafana_dashboards_on_host.files | rejectattr('path', 'in', grafana_dashboards_expected) | list }}" # Fichiers de l'hôte sans équivalent dans le dépôt.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.path | basename }}" # Affiche seulement le nom du fichier.
+  vars: # Variables propres à cette tâche.
+    grafana_dashboards_expected: "{{ grafana_dashboards | map('basename') | map('regex_replace', '^', grafana_config_dir ~ '/dashboards/') | list }}" # Chemins attendus sur l'hôte.
+
+- name: Déployer la définition Compose # Générée à partir du modèle du rôle.
+  ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
+    src: compose.yml.j2 # Modèle situé dans templates/ du rôle.
+    dest: "{{ grafana_compose_dir }}/compose.yml" # Définition lue par Docker Compose.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous ; aucun secret dedans.
+    backup: true # Conserve l'ancienne version du fichier.
+    validate: /usr/bin/docker compose -f %s config --quiet # Refuse un fichier que Compose ne saurait pas lire.
+  vars: # Variables propres à cette tâche.
+    grafana_config_checksum: "{{ [grafana_datasources.checksum | default('pending'), grafana_providers.checksum | default('pending')] | join('-') | hash('sha1') }}" # Une seule empreinte pour les deux fichiers de provisioning.
+  register: grafana_compose_file # Mémorise si le fichier a changé.
+
+- name: Démarrer le projet Compose et attendre le conteneur # Crée ou met à jour le conteneur ; un provisioning modifié le recrée.
+  community.docker.docker_compose_v2: # Module équivalent à « docker compose up -d ».
+    project_src: "{{ grafana_compose_dir }}" # Dossier qui contient compose.yml.
+    project_name: "{{ grafana_project }}" # Nom stable du projet.
+    state: present # Le service doit tourner.
+    pull: missing # Télécharge l'image seulement si elle manque.
+    build: never # Utilise l'image publiée.
+    wait: true # Attend que le conteneur soit démarré.
+    wait_timeout: 120 # Délai maximal en secondes.
+    remove_orphans: false # Ne retire aucun conteneur non déclaré.
+  when: not ansible_check_mode or not grafana_compose_file.changed # En simulation, Compose lirait l'ancien fichier.
+
+- name: Vérifier que Grafana est prêt # Au premier démarrage, il crée sa base et ses tables.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ grafana_listen_ip }}:{{ grafana_port }}/api/health" # Répond 200 quand la base est accessible.
+    status_code: 200 # Réponse attendue.
+    use_proxy: false # Connexion directe.
+  register: grafana_ready # Réponse obtenue.
+  until: grafana_ready.status == 200 # Réessaie le temps du démarrage.
+  retries: 30 # Nombre de nouvelles tentatives.
+  delay: 2 # Secondes entre deux tentatives.
+  when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.
+
+- name: Essayer le mot de passe admin de Vault # Grafana ne lit GF_SECURITY_ADMIN_PASSWORD qu'à la création de sa base.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ grafana_listen_ip }}:{{ grafana_port }}/api/user" # Profil du compte connecté.
+    url_username: "{{ grafana_admin_user }}" # Compte administrateur.
+    url_password: "{{ grafana_admin_password }}" # Mot de passe déchiffré par Vault.
+    force_basic_auth: true # Envoie les identifiants dès la première requête.
+    status_code: [200, 401] # 401 : la base garde un ancien mot de passe.
+    use_proxy: false # Connexion directe.
+  register: grafana_login # Statut obtenu.
+  when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.
+
+- name: Aligner le mot de passe admin sur Vault # Après un changement dans Vault : la base est mise à jour par la CLI de Grafana.
+  community.docker.docker_container_exec: # Module équivalent à « docker exec ».
+    container: grafana # Conteneur du projet.
+    argv: [grafana, cli, admin, reset-admin-password, --password-from-stdin] # Le mot de passe passe par l'entrée standard, pas par la ligne de commande.
+    stdin: "{{ grafana_admin_password }}" # Mot de passe déchiffré par Vault.
+  no_log: true # Masque le mot de passe dans la sortie.
+  when: not ansible_check_mode and grafana_login.status == 401 # Seulement si le mot de passe a été refusé.
+  changed_when: true # Une réinitialisation est toujours un changement.
+
+- name: Vérifier que Grafana interroge Prometheus # Prouve à la fois le mot de passe admin, la source de données et le réseau partagé.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ grafana_listen_ip }}:{{ grafana_port }}/api/datasources/uid/prometheus/health" # Grafana envoie une requête de test à Prometheus.
+    url_username: "{{ grafana_admin_user }}" # Compte administrateur.
+    url_password: "{{ grafana_admin_password }}" # Mot de passe déchiffré par Vault.
+    force_basic_auth: true # Envoie les identifiants dès la première requête.
+    status_code: 200 # Réponse attendue.
+    use_proxy: false # Connexion directe.
+  register: grafana_datasource_health # Réponse obtenue, au format JSON.
+  until: grafana_datasource_health.json.status | default('') == 'OK' # Grafana provisionne la source juste après son démarrage.
+  retries: 10 # Nombre de nouvelles tentatives.
+  delay: 3 # Secondes entre deux tentatives.
+  when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.

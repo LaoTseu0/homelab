@@ -25,3 +25,5 @@
       tags: [node_exporter] # Permet « --tags node_exporter ».
     - role: prometheus # Collecte et stockage des métriques du homelab ; après registry_client, qui donne accès à son image.
       tags: [prometheus] # Permet « --tags prometheus ».
+    - role: grafana # Tableaux de bord sur Prometheus ; après prometheus, dont il rejoint le réseau Docker.
+      tags: [grafana] # Permet « --tags grafana ».

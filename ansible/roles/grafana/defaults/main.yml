@@ -1,0 +1,22 @@
+# Interface du rôle grafana : valeurs par défaut, remplaçables dans host_vars ou group_vars.
+# Variables obligatoires, sans valeur par défaut :
+#   grafana_image          : image Grafana fixée par digest (nom@sha256:...), publiée dans le registry du NAS.
+#   grafana_listen_ip      : adresse sur laquelle l'interface est publiée, celle du réseau Homelab.
+#   grafana_admin_password : mot de passe du compte admin (Vault).
+#
+# Le rôle exige Docker (rôle docker), l'accès au registry (rôle registry_client) et le rôle prometheus sur la même machine,
+# dont il rejoint le réseau Docker.
+
+grafana_project: grafana # Nom du projet Compose ; Docker l'inscrit sur chaque conteneur.
+grafana_compose_dir: /srv/compose/grafana # Dossier qui contient le fichier Compose sur l'hôte.
+grafana_config_dir: /srv/grafana # Provisioning, tableaux de bord et mot de passe, générés par Ansible.
+grafana_data_dir: /srv/appdata/grafana # Base SQLite de Grafana (utilisateurs, préférences) ; à garder sur le NVMe.
+grafana_uid: 472 # Compte « grafana » sous lequel l'image officielle exécute Grafana.
+grafana_gid: 0 # Groupe de ce compte dans l'image officielle.
+grafana_port: 3000 # Port publié sur l'hôte pour l'interface web.
+grafana_root_url: "http://{{ inventory_hostname }}.{{ homelab_domain }}:{{ grafana_port }}/" # Adresse vue par le navigateur ; sert aux liens et aux redirections.
+grafana_admin_user: admin # Compte administrateur créé au premier démarrage.
+
+grafana_prometheus_network: "{{ prometheus_project | default('prometheus') }}_default" # Réseau créé par le Compose de Prometheus ; Grafana le rejoint pour l'appeler par son nom.
+grafana_prometheus_url: "http://prometheus:9090" # Adresse de Prometheus sur ce réseau : nom du conteneur et port interne.
+grafana_prometheus_scrape_interval: "{{ prometheus_scrape_interval | default('15s') }}" # Intervalle de lecture de Prometheus ; Grafana en tire la taille minimale de $__rate_interval.

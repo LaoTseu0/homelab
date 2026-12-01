@@ -1,0 +1,15 @@
+# Géré par Ansible (rôle grafana) : modifier le rôle, pas ce fichier.
+# Grafana charge les tableaux de bord JSON du dossier indiqué, et relit le dossier régulièrement.
+
+apiVersion: 1 # Version du format de provisioning.
+
+providers: # Sources de tableaux de bord.
+  - name: homelab # Nom interne du fournisseur.
+    orgId: 1 # Organisation par défaut.
+    folder: Homelab # Dossier où les tableaux de bord apparaissent dans l'interface.
+    type: file # Tableaux de bord lus sur le disque.
+    disableDeletion: false # Un fichier retiré du dépôt retire aussi son tableau de bord.
+    allowUiUpdates: false # L'interface ne peut pas les enregistrer : la version de référence est le JSON du dépôt.
+    updateIntervalSeconds: 30 # Délai de prise en compte d'un fichier ajouté ou modifié, sans redémarrage.
+    options: # Réglages du type file.
+      path: /etc/grafana/dashboards # Dossier monté depuis l'hôte.

@@ -1,0 +1,3 @@
+# Variables internes du rôle grafana : calculées, elles ne se remplacent pas dans l'inventaire.
+
+grafana_dashboards: "{{ query('ansible.builtin.fileglob', role_path ~ '/files/dashboards/*.json') | sort }}" # Tableaux de bord du dépôt : chaque JSON de files/dashboards/ est déployé.

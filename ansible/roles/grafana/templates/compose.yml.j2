@@ -1,0 +1,53 @@
+# Géré par Ansible (rôle grafana) : modifier le rôle ou ses variables, pas ce fichier.
+services: # Conteneurs du projet Compose.
+  grafana: # Tableaux de bord sur les métriques de Prometheus.
+    image: "{{ grafana_image }}" # Image fixée par digest dans les variables de l'hôte.
+    container_name: grafana # Nom fixe du conteneur, utilisé par Ansible pour réinitialiser le mot de passe.
+    restart: unless-stopped # Redémarre le conteneur sauf s'il a été arrêté volontairement.
+    user: "{{ grafana_uid }}:{{ grafana_gid }}" # Compte de l'image, propriétaire du dossier de données.
+    environment: # Réglages de Grafana : chaque GF_<SECTION>_<CLÉ> remplace une ligne de grafana.ini.
+      GF_SERVER_ROOT_URL: "{{ grafana_root_url }}" # Adresse vue par le navigateur.
+      GF_SECURITY_ADMIN_USER: "{{ grafana_admin_user }}" # Compte administrateur.
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password # Le suffixe __FILE fait lire la valeur dans ce fichier ; elle n'apparaît ni ici ni dans « docker inspect ».
+      GF_SECURITY_DISABLE_GRAVATAR: "true" # Pas d'avatars téléchargés depuis Internet.
+      GF_USERS_ALLOW_SIGN_UP: "false" # Personne ne peut se créer un compte depuis la page de connexion.
+      GF_ANALYTICS_REPORTING_ENABLED: "false" # N'envoie pas de statistiques d'usage à Grafana Labs.
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false" # Les versions sont choisies dans le dépôt, par digest.
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false" # Même chose pour les plugins.
+      GF_NEWS_NEWS_FEED_ENABLED: "false" # Pas de fil d'actualités téléchargé.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true" # Aucun plugin téléchargé au démarrage : l'image suffit.
+    ports: # Ports publiés sur l'hôte.
+      - "{{ grafana_listen_ip }}:{{ grafana_port }}:3000" # Publié seulement sur l'adresse Homelab.
+    networks: # Réseaux Docker rejoints.
+      - prometheus # Celui de Prometheus, qui y est joignable par son nom de conteneur.
+    secrets: # Fichiers secrets montés sous /run/secrets.
+      - grafana_admin_password # Mot de passe du compte admin.
+    labels: # Étiquettes du conteneur.
+      homelab.grafana.config-checksum: "{{ grafana_config_checksum }}" # Change avec le provisioning et force la recréation, donc sa relecture.
+    volumes: # Dossiers de l'hôte montés dans le conteneur.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ grafana_config_dir }}/provisioning" # Sources de données et fournisseur de tableaux de bord.
+        target: /etc/grafana/provisioning # Emplacement lu par Grafana au démarrage.
+        read_only: true # Grafana ne fait que lire son provisioning.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le dossier ait été préparé par Ansible.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ grafana_config_dir }}/dashboards" # Tableaux de bord JSON, copiés depuis le dépôt.
+        target: /etc/grafana/dashboards # Chemin indiqué au fournisseur de tableaux de bord.
+        read_only: true # L'interface ne peut pas les modifier.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le dossier ait été préparé par Ansible.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ grafana_data_dir }}" # Base SQLite sur l'hôte.
+        target: /var/lib/grafana # Dossier de données de l'image.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le dossier ait été préparé par Ansible.
+
+networks: # Réseaux utilisés par les services.
+  prometheus: # Nom local, repris dans le service.
+    name: "{{ grafana_prometheus_network }}" # Nom réel du réseau.
+    external: true # Créé par le projet Compose de Prometheus : celui-ci ne le crée ni ne le supprime.
+
+secrets: # Secrets du projet ; hors Swarm, Compose les monte comme de simples fichiers.
+  grafana_admin_password: # Nom repris dans le service.
+    file: "{{ grafana_config_dir }}/admin_password" # Fichier écrit par Ansible, lisible par le seul compte du conteneur.
