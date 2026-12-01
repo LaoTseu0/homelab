@@ -9,3 +9,5 @@
 *authorized_keys text eol=lf
 # Ce fichier est lu par Git sous Windows et sous WSL : il garde les mêmes fins de ligne partout.
 .gitattributes text eol=lf
+# Piles PAM déployées dans /etc/pam.d par les rôles : fichiers sans extension.
+pam-*     text eol=lf
