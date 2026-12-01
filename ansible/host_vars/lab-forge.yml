@@ -1,5 +1,13 @@
 # Variables de lab-forge (RTX 4090).
 
+data_disk_uuid: "8d6554fc-303b-4f08-987c-1077e34be232" # UUID du volume LVM ubuntu-vg/data (3 To), monté sur /srv ; la racine garde son volume de 100 Go.
+data_disk_dependent_services: # Services qui ne doivent pas démarrer sans /srv.
+  - containerd # containerd : ses données sont sur /srv.
+  - docker # Docker : ses données, dont les modèles Ollama, sont sur /srv.
+
+docker_data_root: /srv/docker # Données du moteur Docker, dont le volume des modèles Ollama, sur le volume de données.
+docker_containerd_root: /srv/containerd # Données de containerd, dont les images, sur le volume de données.
+
 nvidia_gpu_driver_branch: 595-open # Branche du pilote Ubuntu ; les pilotes « open » supportent la 4090.
 ollama_image: "{{ registry_pull_endpoint }}/studio/ollama@sha256:44a722d67f64752ee8d8d1d19d26d83fce0a522af9eab1eafcc6f5c4f61990f0" # Image amd64 d'Ollama.
 ollama_models: [] # Aucun modèle téléchargé automatiquement pour l'instant.

@@ -8,6 +8,8 @@
   become: true # Exécute les tâches avec sudo.
 
   roles: # Rôles appliqués, dans cet ordre.
+    - role: data_disk # Montage du volume de données sur /srv et dépendance de Docker à ce montage.
+      tags: [always] # Toujours exécuté, même avec --tags : Docker écrit sur /srv.
     - role: docker # Docker depuis le dépôt officiel.
       tags: [docker] # Permet « --tags docker ».
     - role: nvidia_gpu # Pilote NVIDIA et accès des conteneurs au GPU ; après docker.
