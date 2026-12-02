@@ -15,6 +15,7 @@ lab_studio_address: "192.168.50.252" # lab-studio, réservation DHCP.
 lab_forge_address: "192.168.50.135" # lab-forge, réservation DHCP.
 pc_admin_address: "192.168.50.68" # PC admin, réservation DHCP.
 switch_address: "192.168.50.232" # Switch TL-SG108PE, réservation DHCP.
+ap_wifi_address: "192.168.50.119" # Point d'accès Wi-Fi RT-AX86U Pro, réservation DHCP.
 
 # Réseau Maison (192.168.1.0/24), servi par le DHCP de la Bbox : ces adresses ne sont pas réservées par Ansible.
 lab1_maison_address: "192.168.1.84" # Pi 4, wlan0 : dernier bail Bbox observé.

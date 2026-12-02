@@ -73,7 +73,8 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 | Équipement | État relevé |
 |---|---|
 | Bbox | Routeur du réseau Maison. Modèle exact et firmware à relever |
-| TP-Link TL-SG108PE | Switch Ethernet du Homelab. Interface d’administration probablement en `192.168.50.232`, à confirmer. Révision matérielle et firmware à relever |
+| TP-Link TL-SG108PE | Switch Ethernet du Homelab. Interface d’administration en `192.168.50.232`. Révision matérielle et firmware à relever |
+| ASUS RT-AX86U Pro | Point d’accès Wi-Fi du Homelab, en mode point d’accès, branché au switch par son port WAN. Ancien relais Wi-Fi. Firmware à relever |
 
 ## Compléter les relevés
 

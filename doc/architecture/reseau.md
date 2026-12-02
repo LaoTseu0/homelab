@@ -14,7 +14,12 @@ La Bbox fournit l’accès Internet et le DHCP côté Maison. Le profil NetworkM
 | PC admin | Ethernet | `192.168.50.68` | Réservation DHCP, MAC `08:bf:b8:2d:d1:e4` |
 | `lab-studio` | `enp4s0` | `192.168.50.252` | Réservation DHCP, MAC `04:d9:f5:88:87:0c` |
 | `lab-forge` | `enp12s0` | `192.168.50.135` | Réservation DHCP, MAC `d8:43:ae:ba:d9:32` |
-| Switch TL-SG108PE | Administration | `192.168.50.232` | Réservation DHCP, MAC TP-Link `30:68:93:1e:1a:54`. Correspondance avec le switch à confirmer |
+| Switch TL-SG108PE | Administration | `192.168.50.232` | Réservation DHCP, MAC TP-Link `30:68:93:1e:1a:54` |
+| Point d’accès RT-AX86U Pro | Port WAN | `192.168.50.119` | Réservation DHCP, MAC `60:cf:84:58:22:08` |
+
+### Wi-Fi du Homelab
+
+Le RT-AX86U Pro, en mode point d’accès, prolonge le réseau Homelab en Wi-Fi 2,4 GHz (WPA2). Il ne fait ni routage ni DHCP : ses clients reçoivent une adresse du Pi 4 et sont sur le même réseau que les machines câblées. Validé le 2 décembre 2026 depuis un téléphone : bail du Pi 4, DNS et accès à Grafana. Ce Wi-Fi remplace la barrière physique du switch : voir la [décision 005](../decisions/005-wifi-du-homelab.md).
 
 ### DHCP et DNS du Homelab
 

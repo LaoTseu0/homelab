@@ -28,6 +28,9 @@ dnsmasq_lan_reservations: # Adresses fixes du réseau Homelab, attribuées par l
   - name: pc-admin # PC Windows, carte Realtek PCIe GbE.
     mac: "08:bf:b8:2d:d1:e4"
     ip: "{{ pc_admin_address }}"
-  - name: switch # TL-SG108PE, interface d'administration. MAC TP-Link vue sur .232, correspondance à confirmer.
+  - name: switch # TL-SG108PE, interface d'administration.
     mac: "30:68:93:1e:1a:54"
     ip: "{{ switch_address }}"
+  - name: ap-wifi # RT-AX86U Pro en mode point d'accès, branché au switch par son port WAN.
+    mac: "60:cf:84:58:22:08"
+    ip: "{{ ap_wifi_address }}"

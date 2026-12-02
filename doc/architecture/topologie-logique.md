@@ -21,12 +21,14 @@ flowchart TD
         nas["NAS · Pi 5"]
         studio["lab-studio"]
         forge["lab-forge"]
+        wifi["Clients Wi-Fi · via le point d’accès"]
     end
 
     admin -->|"Accès Internet et DNS"| routage
     nas -->|"Accès Internet et DNS"| routage
     studio -->|"Accès Internet et DNS"| routage
     forge -->|"Accès Internet et DNS"| routage
+    wifi -->|"Accès Internet et DNS"| routage
     routage --> bbox
     bbox --> internet
     phones -->|"SMB"| proxy
