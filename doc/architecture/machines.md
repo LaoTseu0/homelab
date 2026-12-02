@@ -1,79 +1,78 @@
 # Machines
 
-Relevé consolidé le 19 novembre 2026, complété le 28 novembre pour `lab-forge`. Les caractéristiques ci-dessous proviennent de relevés système, de tests réalisés dans le lab ou de la configuration Ansible en vigueur. Les valeurs marquées **à relever** restent à confirmer sur le matériel. Pour l’adressage et les ports, voir [Réseau](reseau.md).
+Relevé consolidé le 19 novembre 2026, complété le 28 novembre pour `lab-forge`. Les caractéristiques ci-dessous proviennent de relevés système, de tests réalisés dans le lab ou de la configuration Ansible en vigueur. Les valeurs marquées **à relever** restent à confirmer sur le matériel. Pour l’adressage et les ports, voir [Réseau](reseau.md). Les services hébergés sont listés dans [Services](services.md), et la répartition des rôles est expliquée dans la [décision 002](../decisions/002-repartition-des-roles.md).
 
 ## PC admin — `DESKTOP-61C28MN`
 
 Relevé effectué directement sous Windows le 19 novembre 2026.
 
-| Élément | Relevé |
-|---|---|
-| Ordinateur et carte mère | ASUS TUF Gaming F17 `FX707ZU4_TUF707ZU4`, carte mère ASUSTeK `FX707ZU4` |
-| Firmware | UEFI/BIOS `FX707ZU4.329` |
-| Processeur | Intel Core i7-12700H de 12e génération, 14 cœurs et 20 processeurs logiques |
-| RAM | 1 module Samsung `M471A2K43EB1-CWE`, 16 Gio, vitesse configurée de 3 200 MT/s |
-| GPU | Intel UHD Graphics, pilote `32.0.101.6790`. NVIDIA GeForce RTX 4050 Laptop GPU, 6 141 Mio visibles, pilote `610.88` |
-| Stockage | SSD NVMe Micron 2400 `MTFDKBA512QFM`, 512 110 190 592 octets (~477 Gio) |
-| Interfaces réseau | Realtek PCIe GbE Family Controller, Intel Wi-Fi 6 AX201 160 MHz |
-| Système | Windows 11 Famille x64, version système `10.0.26200` |
-| Control node | Ubuntu sous WSL 2. [Versions et installation de Python et Ansible](../exploitation/deployer.md#depuis-le-pc-admin) |
+| Élément                  | Relevé                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Rôle                     | Administration du homelab                                                                                           |
+| Ordinateur et carte mère | ASUS TUF Gaming F17 `FX707ZU4_TUF707ZU4`, carte mère ASUSTeK `FX707ZU4`                                             |
+| Firmware                 | UEFI/BIOS `FX707ZU4.329`                                                                                            |
+| Processeur               | Intel Core i7-12700H de 12e génération, 14 cœurs et 20 processeurs logiques                                         |
+| RAM                      | 1 module Samsung `M471A2K43EB1-CWE`, 16 Gio, vitesse configurée de 3 200 MT/s                                       |
+| GPU                      | Intel UHD Graphics, pilote `32.0.101.6790`. NVIDIA GeForce RTX 4050 Laptop GPU, 6 141 Mio visibles, pilote `610.88` |
+| Stockage                 | SSD NVMe Micron 2400 `MTFDKBA512QFM`, 512 110 190 592 octets (~477 Gio)                                             |
+| Interfaces réseau        | Realtek PCIe GbE Family Controller, Intel Wi-Fi 6 AX201 160 MHz                                                     |
+| Système                  | Windows 11 Famille x64, version système `10.0.26200`                                                                |
+| Control node             | Ubuntu sous WSL 2. [Versions et installation de Python et Ansible](../exploitation/deployer.md#depuis-le-pc-admin)  |
 
 ## NAS — `nas`
 
 | Élément | Relevé |
 |---|---|
+| Rôle | Stockage des données et supervision |
 | Carte et architecture | Raspberry Pi 5, ARM64. Révision, RAM réelle et version EEPROM à relever |
 | Démarrage | microSD `/dev/mmcblk0` de 119,1 Gio visibles. `mmcblk0p1` monte `/boot/firmware`, `mmcblk0p2` porte la racine ext4 |
 | Stockage de données | Crucial P310 `CT1000P310SSD8`, 1 To nominal, 931,5 Gio visibles. Une partition GPT en ext4 montée sur `/srv`. Montage et contenu dans [Volumes](volumes.md) |
 | Contrôleur de stockage | HAT PCIe/NVMe Seeed Studio. Modèle exact, réglages PCIe et liaison négociée à relever |
 | Système | Raspberry Pi OS 64 bits, base Debian Trixie. Version du noyau à relever |
-| Rôle | L’état du homelab, dont le second cerveau versionné dans Git. Voir la [décision 002](../decisions/002-repartition-des-roles.md) |
-| Services | Samba, Git et node_exporter sur l’hôte. Registry Distribution, Prometheus et Grafana conteneurisés. Tableau de bord en plein écran sur la sortie HDMI, avec cage et Chromium ([Écran du NAS](../exploitation/ecran-du-nas.md)). Rôles appliqués dans le [playbook du NAS](../../ansible/playbooks/nas.yml), réglages dans les [variables NAS](../../ansible/host_vars/nas/main.yml) |
 
 ## Passerelle — `lab-rpi4-1`
 
 | Élément | Relevé |
 |---|---|
+| Rôle | Passerelle réseau, DHCP et DNS |
 | Carte | Raspberry Pi 4 Model B. Révision et RAM à confirmer sur la passerelle |
 | Réseau | Wi-Fi intégré côté Bbox, Ethernet côté Homelab |
-| Services | NetworkManager pour la passerelle et HAProxy pour le relais SMB |
 | À relever | Révision de la carte, RAM, support et capacité de démarrage, OS, noyau, EEPROM, alimentation et refroidissement |
 
 ## Tour — `lab-studio`
 
-| Élément | Relevé |
-|---|---|
-| Rôle | Orchestration, toujours allumée : harness (cible), Home Assistant et petit modèle sur la 2060. Voir la [décision 002](../decisions/002-repartition-des-roles.md) |
-| Système | Ubuntu 26.04, x86-64. Noyau `7.0.0-43-generic` observé le 1er décembre |
-| Carte mère | ASUS TUF B450-PLUS GAMING, socket AM4 |
-| GPU | NVIDIA GeForce RTX 2060 Rev. A, TU106, ID PCI `10de:1f08`, 6 144 Mio. Pilote `595.99.02` et branche Ubuntu `595-open` validés le 18 novembre |
-| Stockage | NVMe Crucial P5 Plus `CT1000P5PSSD8`, 1 To nominal, 931,5 Gio visibles |
-| Services | Home Assistant, Ollama, Whisper, Piper et openWakeWord |
-| À relever | Modèle CPU exact, RAM et références des modules, BIOS, modèle du watercooling, contrôleur Ethernet, alimentation, boîtier et versions Docker/Compose |
+| Élément    | Relevé                                                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rôle       | Orchestration                                                                                                                                        |
+| Système    | Ubuntu 26.04, x86-64. Noyau `7.0.0-43-generic` observé le 1er décembre                                                                               |
+| Carte mère | ASUS TUF B450-PLUS GAMING, socket AM4                                                                                                                |
+| GPU        | NVIDIA GeForce RTX 2060 Rev. A, TU106, ID PCI `10de:1f08`, 6 144 Mio. Pilote `595.99.02` et branche Ubuntu `595-open` validés le 18 novembre         |
+| Stockage   | NVMe Crucial P5 Plus `CT1000P5PSSD8`, 1 To nominal, 931,5 Gio visibles                                                                               |
+| À relever  | Modèle CPU exact, RAM et références des modules, BIOS, modèle du watercooling, contrôleur Ethernet, alimentation, boîtier et versions Docker/Compose |
 
 ## Seconde tour — `lab-forge`
 
 Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 2026, et le relevé a été fait le même jour par SSH, avec sudo. La tour est dans l’[inventaire Ansible](../../ansible/inventory.yml). Ses rôles sont listés dans le [playbook de lab-forge](../../ansible/playbooks/lab-forge.yml), et ses réglages dans les [variables de lab-forge](../../ansible/host_vars/lab-forge.yml).
 
-| Élément | Relevé |
-|---|---|
-| Rôle | Calcul sans état : moteur LLM pour les gros modèles et essais de modèles. Voir la [décision 002](../decisions/002-repartition-des-roles.md) |
-| Carte mère et firmware | MSI MAG B650 TOMAHAWK WIFI (`MS-7D75`) rév. 1.0, firmware `1.Q0` du 19 mai 2026 |
-| Processeur | AMD Ryzen 9 7900X, 12 cœurs et 24 threads. Virtualisation AMD-V disponible |
-| RAM | 64 Go en 2 × 32 Go DDR5 Corsair `CMH64GX5M2B6000Z30`, à 6 000 MT/s configurés. 60 Gio visibles. Swap de 8 Gio |
-| GPU | NVIDIA GeForce RTX 4090 Aorus (AD102) en `01:00.0`, avec son propre watercooling, alimenté par la carte. Pilote de la branche `595-open`, installé par le rôle `nvidia_gpu` ; `nvidia-smi` répond le 1er décembre. iGPU AMD Raphael en `10:00.0` pour la console |
-| Contrôleurs | Deux contrôleurs SATA : AMD 600 Series et ASMedia ASM1061/1062. Aucun disque SATA branché |
-| Interfaces réseau | Realtek RTL8125 2.5GbE `enp12s0`, active. Wi-Fi `wlp13s0`, inactive |
-| Services | Docker avec ses données sur `/srv`, pilote NVIDIA, Ollama et node_exporter, appliqués par le [playbook de lab-forge](../../ansible/playbooks/lab-forge.yml). Base : SSH, chrony, cron, fwupd, unattended-upgrades |
-| À relever | Alimentation |
+| Élément                | Relevé                                                                                                                                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rôle                   | Calcul LLM                                                                                                                                                                                                                                                       |
+| Carte mère et firmware | MSI MAG B650 TOMAHAWK WIFI (`MS-7D75`) rév. 1.0, firmware `1.Q0` du 19 mai 2026                                                                                                                                                                                  |
+| Processeur             | AMD Ryzen 9 7900X, 12 cœurs et 24 threads. Virtualisation AMD-V disponible                                                                                                                                                                                       |
+| RAM                    | 64 Go en 2 × 32 Go DDR5 Corsair `CMH64GX5M2B6000Z30`, à 6 000 MT/s configurés. 60 Gio visibles. Swap de 8 Gio                                                                                                                                                    |
+| GPU                    | NVIDIA GeForce RTX 4090 Aorus (AD102) en `01:00.0`, avec son propre watercooling, alimenté par la carte. Pilote de la branche `595-open`, installé par le rôle `nvidia_gpu` ; `nvidia-smi` répond le 1er décembre. iGPU AMD Raphael en `10:00.0` pour la console |
+| Contrôleurs            | Deux contrôleurs SATA : AMD 600 Series et ASMedia ASM1061/1062. Aucun disque SATA branché                                                                                                                                                                        |
+| Interfaces réseau      | Realtek RTL8125 2.5GbE `enp12s0`, active. Wi-Fi `wlp13s0`, inactive                                                                                                                                                                                              |
+| À relever              | Alimentation                                                                                                                                                                                                                                                     |
 
 ## Satellite vocal — prototype
 
 | Élément | Relevé |
 |---|---|
+| Rôle | Captation de la voix |
 | Matériel | ReSpeaker XVF3800 4 micros, avec boîtier et XIAO ESP32-S3 (révision v0.2, PSRAM de 8 Mo) |
-| Firmware du XVF | I2S maître à 48 kHz : `respeaker_xvf3800_i2s_master_dfu_firmware_v1.0.7_48k_test5.bin` |
-| Firmware du XIAO | Croquis de test de Seeed : 5 secondes enregistrées et envoyées en WebSocket |
+| Firmware du XVF | À relever |
+| Firmware du XIAO | À relever |
 | Réseau | Wi-Fi `homelab-iot` du point d’accès. MAC `68:ee:8f:50:b2:c8` |
 | Alimentation | USB-C du XVF et USB-C du XIAO |
 | Procédure | [Préparer un satellite vocal](../exploitation/satellite-vocal.md) |
