@@ -16,6 +16,7 @@ La Bbox fournit l’accès Internet et le DHCP côté Maison. Le profil NetworkM
 | `lab-forge` | `enp12s0` | `192.168.50.135` | Réservation DHCP, MAC `d8:43:ae:ba:d9:32` |
 | Switch TL-SG108PE | Administration | `192.168.50.232` | Réservation DHCP, MAC TP-Link `30:68:93:1e:1a:54` |
 | Point d’accès RT-AX86U Pro | Port WAN | `192.168.50.119` | Réservation DHCP, MAC `60:cf:84:58:22:08` |
+| Satellite vocal | Wi-Fi | `192.168.50.222` | Bail dynamique du Pi 4, non réservé. MAC `68:ee:8f:50:b2:c8` |
 
 ### Wi-Fi du Homelab
 
@@ -60,7 +61,7 @@ Toutes les adresses de ce tableau sont définies une seule fois, dans les [varia
 | NAS | 9090/TCP | Interface et API de Prometheus, publiées sur l’adresse Homelab. Sans authentification |
 | NAS | 3000/TCP | Interface de Grafana, publiée sur l’adresse Homelab : `http://nas.home.arpa:3000`. Lecture sans connexion (rôle Viewer), pour l’[écran du NAS](../exploitation/ecran-du-nas.md). Modification avec le compte `admin`, mot de passe dans Vault |
 
-Ce tableau décrit les flux configurés et les accès confirmés. Les ports publiés par Compose ne prouvent pas la présence de restrictions par IP. Le satellite audio est actuellement à l’arrêt. Compose de la tour : [Ollama](../../ansible/roles/ollama/templates/compose.yml.j2) · [Home Assistant](../../ansible/roles/home_assistant/templates/compose.yml.j2)
+Ce tableau décrit les flux configurés et les accès confirmés. Les ports publiés par Compose ne prouvent pas la présence de restrictions par IP. Aucun satellite n’utilise les ports de Piper, Whisper et openWakeWord. Compose de la tour : [Ollama](../../ansible/roles/ollama/templates/compose.yml.j2) · [Home Assistant](../../ansible/roles/home_assistant/templates/compose.yml.j2)
 
 ### Accès Samba via le relais
 

@@ -48,7 +48,6 @@ Relevé effectué directement sous Windows le 19 novembre 2026.
 | Carte mère | ASUS TUF B450-PLUS GAMING, socket AM4 |
 | GPU | NVIDIA GeForce RTX 2060 Rev. A, TU106, ID PCI `10de:1f08`, 6 144 Mio. Pilote `595.99.02` et branche Ubuntu `595-open` validés le 18 novembre |
 | Stockage | NVMe Crucial P5 Plus `CT1000P5PSSD8`, 1 To nominal, 931,5 Gio visibles |
-| Périphérique audio | ReSpeaker XVF3800 en USB, actuellement débranché. L’unité `wyoming-satellite` est gérée par Ansible |
 | Services | Home Assistant, Ollama, Whisper, Piper et openWakeWord |
 | À relever | Modèle CPU exact, RAM et références des modules, BIOS, modèle du watercooling, contrôleur Ethernet, alimentation, boîtier et versions Docker/Compose |
 
@@ -67,6 +66,17 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 | Interfaces réseau | Realtek RTL8125 2.5GbE `enp12s0`, active. Wi-Fi `wlp13s0`, inactive |
 | Services | Docker avec ses données sur `/srv`, pilote NVIDIA, Ollama et node_exporter, appliqués par le [playbook de lab-forge](../../ansible/playbooks/lab-forge.yml). Base : SSH, chrony, cron, fwupd, unattended-upgrades |
 | À relever | Alimentation |
+
+## Satellite vocal — prototype
+
+| Élément | Relevé |
+|---|---|
+| Matériel | ReSpeaker XVF3800 4 micros, avec boîtier et XIAO ESP32-S3 (révision v0.2, PSRAM de 8 Mo) |
+| Firmware du XVF | I2S maître à 48 kHz : `respeaker_xvf3800_i2s_master_dfu_firmware_v1.0.7_48k_test5.bin` |
+| Firmware du XIAO | Croquis de test de Seeed : 5 secondes enregistrées et envoyées en WebSocket |
+| Réseau | Wi-Fi `homelab-iot` du point d’accès. MAC `68:ee:8f:50:b2:c8` |
+| Alimentation | USB-C du XVF et USB-C du XIAO |
+| Procédure | [Préparer un satellite vocal](../exploitation/satellite-vocal.md) |
 
 ## Équipements réseau
 

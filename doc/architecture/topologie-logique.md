@@ -53,6 +53,6 @@ flowchart LR
     ha -->|"API d’inférence"| ollama["Ollama"]
 ```
 
-Les flèches indiquent quel composant initie chaque échange. Le schéma vocal décrit la chaîne de services. Le satellite est à l’arrêt, et la chaîne complète reste à retester après son rebranchement.
+Les flèches indiquent quel composant initie chaque échange. Ce schéma décrit la chaîne Home Assistant déployée. Aucun satellite ne l’utilise, et le parcours vocal est en cours de révision : voir le [projet assistant vocal](../projets/assistant-vocal.md).
 
 Les sous-réseaux, les adresses IP et les ports sont détaillés dans [Réseau](reseau.md).

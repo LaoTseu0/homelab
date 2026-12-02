@@ -13,7 +13,7 @@ L’architecture est en cours de montage. Chaque parcours indique son statut :
 ```mermaid
 flowchart LR
     ui["Interface · à préciser"]
-    sat["Satellite vocal · lab-studio"]
+    sat["Satellite vocal · Wi-Fi"]
 
     subgraph studio["lab-studio · toujours allumé"]
         harness["Harness · cible"]
@@ -82,12 +82,12 @@ sequenceDiagram
 
 ## 3. Requête vocale
 
-**Statut :** en partie en place. La chaîne Home Assistant, avec Whisper, Piper, openWakeWord et Ollama, est déployée sur `lab-studio`. Le satellite est à l’arrêt tant que le ReSpeaker est débranché, et la chaîne complète reste à retester. Le passage par le harness est une cible : aujourd’hui, l’agent de conversation configuré dans Home Assistant reste à relever, car il n’est pas géré par Ansible.
-**Déclencheur :** le mot d’activation prononcé près du ReSpeaker.
+**Statut :** en révision. La chaîne Home Assistant, avec Whisper, Piper, openWakeWord et Ollama, est déployée sur `lab-studio`, mais aucun satellite ne l’utilise. Le satellite est désormais un appareil Wi-Fi autonome ([Machines](machines.md#satellite-vocal--prototype)). Ce parcours sera revu avec le [projet assistant vocal](../projets/assistant-vocal.md).
+**Déclencheur :** le mot d’activation prononcé près du satellite.
 
 ```mermaid
 sequenceDiagram
-    participant S as Satellite · lab-studio
+    participant S as Satellite · Wi-Fi
     participant HA as Home Assistant
     participant W as openWakeWord
     participant STT as Whisper

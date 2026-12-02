@@ -12,9 +12,9 @@ flowchart TD
     switch ---|"Ethernet · enp12s0"| forge["lab-forge"]
     switch ---|"Ethernet · port WAN"| ap["RT-AX86U Pro · point d’accès"]
     ap -.->|"Wi-Fi 2,4 GHz"| wifi["Appareils Wi-Fi du Homelab"]
+    ap -.->|"Wi-Fi 2,4 GHz"| sat["Satellite vocal · XVF3800 + XIAO"]
     nas ---|"Emplacement microSD"| boot["microSD système"]
     nas ---|"PCIe via HAT"| nvme["NVMe de données"]
-    studio -.->|"USB · débranché"| audio["ReSpeaker XVF3800"]
 ```
 
 Le Pi 4 relie la Bbox en Wi-Fi au switch en Ethernet. `lab-forge` est branché sur le switch. Son Wi-Fi est inactif. Le RT-AX86U Pro prolonge le réseau Homelab en Wi-Fi, sans routage ni DHCP propre.

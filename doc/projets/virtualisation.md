@@ -15,9 +15,9 @@ Les deux se combinent : en entreprise, des conteneurs tournent très souvent dan
 |---|---|---|
 | NAS (Pi 5) | Non | Ressources limitées ; Samba, Git et le registry ont besoin d’un accès direct au NVMe |
 | Passerelle (Pi 4) | Non | Un seul rôle réseau, simple et léger |
-| `lab-studio` | Pas pour la production | Le GPU de 6 Gio ne se donne qu’à une seule VM à la fois (passthrough), et le micro USB devrait aussi être transmis |
+| `lab-studio` | Pas pour la production | Le GPU de 6 Gio ne se donne qu’à une seule VM à la fois (passthrough) |
 
-Les services sont liés au matériel : GPU, NVMe et USB. Ils s’exécutent donc en conteneurs directement sur l’hôte, et Ansible permet de reconstruire les machines.
+Les services sont liés au matériel : GPU et NVMe. Ils s’exécutent donc en conteneurs directement sur l’hôte, et Ansible permet de reconstruire les machines.
 
 ## Ce que les VM apporteraient
 
