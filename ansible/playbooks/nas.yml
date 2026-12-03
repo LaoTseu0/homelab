@@ -1,5 +1,5 @@
 # Playbook du NAS : liste des rôles appliqués au Raspberry Pi 5, dans l'ordre.
-# Lancement depuis ansible/ : ansible-playbook playbooks/nas.yml --ask-become-pass --ask-vault-pass
+# Lancement depuis ansible/ : ansible-playbook playbooks/nas.yml --ask-vault-pass
 
 - name: Configurer le NAS # Description du play.
   hosts: nas # Machine ciblée dans l'inventaire.

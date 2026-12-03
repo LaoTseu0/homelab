@@ -1,6 +1,5 @@
 # Point d'entrée global : applique le playbook de chaque machine, dans l'ordre.
-# Lancement depuis ansible/ : ansible-playbook site.yml --ask-become-pass --ask-vault-pass
-# Le mot de passe sudo demandé est le même pour toutes les machines ; sinon, lancer chaque playbook séparément.
+# Lancement depuis ansible/ : ansible-playbook site.yml --ask-vault-pass
 
 - name: Configurer le NAS # Doit passer en premier : le registry sert les images de lab-studio.
   ansible.builtin.import_playbook: playbooks/nas.yml # Inclut le playbook du NAS.

@@ -1,8 +1,8 @@
 # Interface du rôle registry : valeurs par défaut, remplaçables dans host_vars ou group_vars.
 # Variables obligatoires, sans valeur par défaut :
 #   registry_image           : image Distribution fixée par digest (host_vars).
-#   registry_lan_ip          : adresse d'écoute, inscrite dans le certificat (group_vars/all.yml).
-#   registry_pull_port       : port du service de téléchargement en lecture seule (group_vars/all.yml).
+#   registry_lan_ip          : adresse d'écoute, inscrite dans le certificat (group_vars/all/main.yml).
+#   registry_pull_port       : port du service de téléchargement en lecture seule (group_vars/all/main.yml).
 #   registry_admin_user      : compte de publication (Vault).
 #   registry_admin_password  : son mot de passe (Vault).
 #   registry_readers          : liste des comptes de téléchargement, un par machine cliente (host_vars).

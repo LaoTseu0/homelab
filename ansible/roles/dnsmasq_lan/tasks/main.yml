@@ -14,7 +14,7 @@
     that:
       - item.name is match('^[a-z0-9][a-z0-9-]*$') # Nom court : minuscules, chiffres et tirets, sans point.
       - item.mac is not defined or item.mac | lower is match('^([0-9a-f]{2}:){5}[0-9a-f]{2}$') # MAC sur six octets, pour les réservations.
-      - item.ip is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$') # Adresse IPv4 ; le plan d'adressage reste dans group_vars/all.yml.
+      - item.ip is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$') # Adresse IPv4 ; le plan d'adressage reste dans group_vars/all/main.yml.
     fail_msg: "Machine invalide : {{ item }}" # Message affiché en cas d'échec.
     quiet: true # N'affiche que les échecs.
   loop: "{{ dnsmasq_lan_reservations + dnsmasq_lan_host_records }}" # Réservations et enregistrements manuels.

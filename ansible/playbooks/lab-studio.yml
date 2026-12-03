@@ -1,6 +1,6 @@
 # Playbook de la tour GPU : liste des rôles appliqués à lab-studio, dans l'ordre.
-# Lancement depuis ansible/ : ansible-playbook playbooks/lab-studio.yml --ask-become-pass --ask-vault-pass
-# Le mot de passe Vault est nécessaire : le compte de lecture du registry est chiffré dans les variables du NAS.
+# Lancement depuis ansible/ : ansible-playbook playbooks/lab-studio.yml --ask-vault-pass
+# Le mot de passe Vault déchiffre le mot de passe sudo (group_vars/all/become.yml) et le compte de lecture du registry (variables du NAS).
 
 - name: Configurer lab-studio # Description du play.
   hosts: lab-studio # Machine ciblée dans l'inventaire.

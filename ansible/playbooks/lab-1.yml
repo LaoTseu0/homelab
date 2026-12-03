@@ -1,6 +1,6 @@
 # Playbook de la passerelle : liste des rôles appliqués au Pi 4 (lab-1).
 # La connexion Wi-Fi et le profil NetworkManager du Pi 4 sont préparés à part ; seuls le domaine et les réservations du DHCP/DNS du profil homelab-lan sont gérés ici.
-# Lancement depuis ansible/ : ansible-playbook playbooks/lab-1.yml --ask-become-pass
+# Lancement depuis ansible/ : ansible-playbook playbooks/lab-1.yml --ask-vault-pass
 
 - name: Configurer la passerelle # Description du play.
   hosts: lab-1 # Machine ciblée dans l'inventaire.

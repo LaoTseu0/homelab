@@ -1,5 +1,5 @@
 # Inventaire : la liste des machines gérées et la façon de s'y connecter.
-# Les variables propres à chaque machine sont dans host_vars/<nom>, celles communes à toutes dans group_vars/all.yml.
+# Les variables propres à chaque machine sont dans host_vars/<nom>, celles communes à toutes dans group_vars/all/main.yml.
 
 all: # Groupe intégré qui englobe tous les hôtes de l'inventaire.
   hosts: # Machines membres de ce groupe.

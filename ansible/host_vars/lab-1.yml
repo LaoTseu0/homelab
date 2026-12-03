@@ -1,5 +1,5 @@
 # Variables du Pi 4 passerelle (lab-1).
-# Les adresses IP sont définies dans group_vars/all.yml ; ce fichier ne fait qu'y faire référence.
+# Les adresses IP sont définies dans group_vars/all/main.yml ; ce fichier ne fait qu'y faire référence.
 
 haproxy_listen_address: "{{ lab1_maison_address }}" # Adresse du Pi 4 côté réseau Maison, sur laquelle le relais SMB écoute.
 haproxy_backend_address: "{{ nas_address }}" # Le relais transmet les connexions au NAS.
