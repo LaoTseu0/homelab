@@ -27,6 +27,8 @@ git_server_repositories: # Dépôts bare restaurés sous /srv/git.
   - homelab.git # Ce dépôt.
   - inference-au-harnais.git # Dépôt de projet.
   - memoire-agent.git # Dépôt de projet.
+  - keepart.git # Dépôt de projet.
+  - second-brain.git # Second cerveau.
 git_server_agents: # Comptes techniques autorisés à lire les dépôts par SSH.
   - name: agent0 # Compte utilisé par lab-studio.
     public_key_file: "{{ inventory_dir }}/files/cles-ssh/agent0.pub" # Clé publique de lab-studio, dans ansible/files/.
