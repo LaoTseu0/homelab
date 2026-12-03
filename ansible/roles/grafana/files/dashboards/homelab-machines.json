@@ -805,7 +805,7 @@
         "spec": {
           "id": 8,
           "title": "GPU_memory",
-          "description": "",
+          "description": "Mémoire utilisée par carte ; chaque barre a pour maximum la VRAM totale de sa carte (requête B, appliquée par Rows to fields).",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -823,17 +823,74 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "nvidia_smi_memory_used_bytes",
-                        "legendFormat": "{{instance}}",
-                        "range": true
+                        "expr": "max by (instance) (nvidia_smi_memory_used_bytes)",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
                       }
                     },
                     "refId": "A",
                     "hidden": false
                   }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (instance) (nvidia_smi_memory_total_bytes)",
+                        "format": "table",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "merge",
+                  "spec": {
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "instance",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Value #B",
+                          "handlerKey": "max"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
@@ -870,7 +927,7 @@
               "fieldConfig": {
                 "defaults": {
                   "thresholds": {
-                    "mode": "absolute",
+                    "mode": "percentage",
                     "steps": [
                       {
                         "value": 0,
@@ -884,7 +941,9 @@
                   },
                   "color": {
                     "mode": "continuous-GrYlRd"
-                  }
+                  },
+                  "unit": "bytes",
+                  "min": 0
                 },
                 "overrides": []
               }
