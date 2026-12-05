@@ -14,8 +14,9 @@
 | L’écran HDMI du NAS et son tableau de bord en plein écran | [Écran du NAS](exploitation/ecran-du-nas.md) |
 | La reprise après la panne du NAS | [Remettre le NAS en service](exploitation/remettre-le-nas-en-service.md) |
 | Ce qui donne root et la reprise d’un mot de passe perdu | [Sécurité des accès](exploitation/securite.md) |
-| Les raisons des choix techniques | [Décisions](decisions/), dont le [Wi-Fi du Homelab](decisions/005-wifi-du-homelab.md) |
-| Les pistes d’évolution | [Messagerie](projets/messagerie.md) · [Pipeline CI/CD](projets/pipeline-ci-cd.md) · [Machines virtuelles](projets/virtualisation.md) |
+| Les raisons des choix techniques | [Décisions](decisions/), dont le [Wi-Fi du Homelab](decisions/005-wifi-du-homelab.md) et le [moteur LLM de lab-forge](decisions/006-moteur-llm-de-lab-forge.md) |
+| Les modèles d’IA que le matériel permet, et leur organisation | [IA locale](projets/ia-locale.md) |
+| Les pistes d’évolution | [Assistant vocal](projets/assistant-vocal.md) · [IA locale](projets/ia-locale.md) · [Messagerie](projets/messagerie.md) · [Pipeline CI/CD](projets/pipeline-ci-cd.md) · [Machines virtuelles](projets/virtualisation.md) |
 
 ## Organisation
 

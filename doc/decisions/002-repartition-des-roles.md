@@ -1,6 +1,6 @@
 # 002 — Répartir les rôles entre l’état, l’orchestration et le calcul
 
-**Statut :** expérimental. L’architecture est en cours de montage et sera réévaluée après les premiers essais.
+**Statut :** expérimental. L’architecture est en cours de montage et sera réévaluée après les premiers essais. Le moteur de `lab-forge` est précisé par la [décision 006](006-moteur-llm-de-lab-forge.md) : llama.cpp comme moteur principal, Ollama comme bac à sable, démarrés au besoin et jamais ensemble, avec la même API.
 **Date :** novembre 2026.
 
 ## Contexte

@@ -48,7 +48,7 @@ Les trois chemins utilisent d'abord la même chaîne classique, avec le même ST
 
 - Le satellite : firmware du XVF3800 et du XIAO, haut-parleur, mot d'activation.
 - Le réseau : Wi-Fi côté Homelab, sens des connexions, sécurité du flux audio.
-- Les modèles et les GPU : ce qui tient sur la 2060, le repli quand `lab-forge` est indisponible, la qualité en français.
+- Les modèles et les GPU : ce qui tient sur la 2060, le repli quand `lab-forge` est indisponible, la qualité en français. Pistes et plan de mesure dans le [projet IA locale](ia-locale.md).
 - L'identification du locuteur et les permissions.
 - La latence et le confort de conversation.
 - Le nettoyage de la doc et de l'existant sur `lab-studio`.
