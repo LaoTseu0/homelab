@@ -37,7 +37,8 @@ Rôles appliqués dans le [playbook de lab-studio](../../ansible/playbooks/lab-s
 ## Seconde tour — `lab-forge`
 
 - Docker, avec ses données sur `/srv`
-- Ollama : moteur LLM sur la 4090, en conteneur
+- llama.cpp (`llama-server`) : moteur LLM principal sur la 4090, en conteneur, démarré au besoin. Modèle : Qwen4-35B-A3B, quant UD-IQ4_XS
+- Ollama : moteur LLM bac à sable sur la 4090, en conteneur, démarré au besoin, jamais en même temps que llama.cpp ([décision 006](../decisions/006-moteur-llm-de-lab-forge.md), [procédures](../exploitation/moteurs-de-lab-forge.md))
 - node_exporter : métriques du système
 - nvidia_gpu_exporter : métriques du GPU
 - Base du système : SSH, chrony, cron, fwupd et unattended-upgrades

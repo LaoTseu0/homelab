@@ -1,6 +1,6 @@
 # Projet : IA locale
 
-**Statut :** brainstorm du 5 décembre 2026. Seul le moteur de `lab-forge` a fait l’objet d’une décision : la [décision 006](../decisions/006-moteur-llm-de-lab-forge.md). Le reste est une piste, à confirmer par des mesures.
+**Statut :** brainstorm du 5 décembre 2026. Seul le moteur de `lab-forge` a fait l’objet d’une décision : la [décision 006](../decisions/006-moteur-llm-de-lab-forge.md). Il est déployé depuis le même jour, avec Qwen4-35B-A3B en UD-IQ4_XS, et l’étape 1 du plan de mesure est faite. Le reste est une piste, à confirmer par des mesures.
 
 Ce document rassemble ce que le matériel du homelab permet en IA locale fin 2026 : quels modèles, sur quelle machine, avec quelle organisation, et où un modèle frontière reste utile. La boucle vocale est traitée dans le [projet assistant vocal](assistant-vocal.md), la répartition des machines dans la [décision 002](../decisions/002-repartition-des-roles.md).
 
@@ -100,6 +100,23 @@ Le test d’Unsloth (300 questions) ne distingue pas IQ3_XXS, IQ4_XS et Q4_K_XL 
 4. **Appels d’outils réels** : 20 à 30 appels (Home Assistant, opérations sur le vault), en comptant les JSON invalides.
 5. **Contexte** : passer de 32k à 64k et relever la VRAM. Ne pas quantifier le cache KV avant d’avoir vérifié que llama.cpp le gère sur les couches à attention linéaire.
 6. **Nuit** : Qwen4-35B en Q8_0 contre Flash-Next en ~3 bits, sur 20 à 30 tâches de second cerveau, avec et sans passe de vérification.
+
+### Premières mesures
+
+Relevées le 5 décembre 2026, au premier démarrage : Qwen4-35B-A3B en UD-IQ4_XS, contexte de 32 768 tokens, MTP activé (`llama_server_mtp: true`), mode thinking, échantillonnage par défaut de la [décision 006](../decisions/006-moteur-llm-de-lab-forge.md).
+
+| Mesure | Valeur | Remarque |
+|---|---|---|
+| Démarrage | Validé | Modèle chargé, `/health` à 200, interface web et API `/v1` joignables depuis le PC admin |
+| Vitesse de génération | ~190 tokens/s | Sur des questions complexes, en thinking, avec MTP |
+| VRAM occupée | 20,6 Go sur 24 | Avec 11k tokens de contexte utilisés sur 32k ; la table n-gram reste en RAM |
+| Qualité de mise en forme | Très bonne | Chapitrage, tableaux et schémas bien choisis selon la question |
+
+Ce qu’on en tire pour la suite :
+
+- **La vitesse dépasse largement le besoin interactif.** Reste à mesurer la part de MTP : même série de questions avec `llama_server_mtp: false` (étape 2).
+- **La marge de VRAM est d’environ 3,4 Go** à 11k tokens. Le passage à 64k (étape 5) semble possible, mais doit être mesuré à contexte plein, pas à 11k.
+- **La qualité de mise en forme est une impression, pas une mesure.** Les étapes 3 et 4 (divergence KL, appels d’outils) restent nécessaires avant d’en faire le modèle des tâches du harness.
 
 ## Modèle frontière : Claude Code comme exécuteur de tâches
 

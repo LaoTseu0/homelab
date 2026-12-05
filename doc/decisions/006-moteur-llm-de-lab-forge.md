@@ -1,6 +1,6 @@
 # 006 — Servir les modèles de `lab-forge` avec llama.cpp
 
-**Statut :** expérimental. Rien n’est déployé. Le modèle sera réévalué après les premières mesures.
+**Statut :** expérimental. Déployé le 5 décembre 2026 ; premières mesures dans le [projet IA locale](../projets/ia-locale.md#premières-mesures). Le modèle sera réévalué au terme du plan de mesure.
 **Date :** décembre 2026.
 
 ## Contexte
@@ -16,14 +16,14 @@
 - **Sur `lab-forge`, les moteurs sont installés mais ne tournent pas en permanence.** Ansible dépose les fichiers Compose et télécharge les images, sans démarrer les services. Un service déjà démarré est recréé pour appliquer sa nouvelle configuration. Le moteur nécessaire est démarré au besoin, **jamais les deux en même temps** : à la main pour l’instant, puis par le service de gestion de la VRAM prévu pour Haru.
 - **Un rôle `llama_server`, construit sur le modèle du rôle `ollama` :**
   - un projet Compose ;
-  - l’image `server-cuda` de ggml-org, publiée sous `studio/llama-cpp:<build>` et fixée par digest ;
+  - l’image `server-cuda` de ggml-org, publiée sous `studio/llama-cpp:<tag>` et fixée par digest ; son numéro de build est relevé avec `llama-server --version` ;
   - l’API et `/metrics` publiés sur l’adresse Homelab de la machine (`llama_server_listen_ip`), jamais sur `0.0.0.0` ;
   - l’attente de `/health` en fin de rôle, quand le service tourne. Une option inconnue du build ou un modèle qui ne se charge pas fait échouer le run, au lieu d’un conteneur qui redémarre en boucle sans qu’on le voie.
 - **Le modèle est un fichier déclaré et vérifié.** Chaque GGUF est déclaré dans `host_vars` par son dépôt Hugging Face, son commit, son nom de fichier et sa somme SHA-256. Il est stocké dans `/srv/models/llama`, monté en lecture seule et chargé avec `-m`. L’option `-hf` n’est pas utilisée.
 - **Un run ordinaire ne télécharge jamais de modèle.**
   - Après un téléchargement vérifié, le rôle écrit un fichier témoin `<fichier>.sha256` à côté du modèle.
   - Un run ordinaire compare ce témoin à la variable, sans relire le modèle. S’il manque ou diffère, le run échoue et indique la commande à lancer.
-  - Le téléchargement est une action explicite : ses tâches portent les tags `[never, modeles]` et ne s’exécutent qu’avec `--tags modeles`.
+  - Le téléchargement est une action explicite : il ne s’exécute qu’avec `-e llama_server_download=true`. Des tags `[never, modeles]` ne suffiraient pas : les tâches d’un rôle héritent de son tag `llama_server`, et `--tags llama_server` lancerait aussi le téléchargement.
 - **Premier essai : Qwen4-35B-A3B, quant `UD-IQ4_XS` d’Unsloth :**
   - le modèle entier en VRAM, sauf la table n-gram, laissée sur le CPU (`-ot per_layer_token_embd=CPU`, avec `--load-mode mmap --lazy-mode on`) ;
   - contexte de 32 768 tokens, une seule requête à la fois (`--parallel 1`) ;
@@ -45,7 +45,7 @@
 ## Compromis acceptés pour l’instant
 
 - **Aucune authentification** sur l’API, comme pour Ollama (décisions [002](002-repartition-des-roles.md) et [005](005-wifi-du-homelab.md)). Tout le réseau Homelab peut l’appeler, et l’interface web intégrée à llama-server aussi.
-- **Un seul modèle chargé à la fois.** Changer de quant ou de modèle passe par les variables, puis par `--tags modeles` et un run ordinaire. Les profils (nuit, coexistence avec Haru) et leur bascule automatique viendront plus tard, avec le service de gestion de la VRAM ou llama-swap.
+- **Un seul modèle chargé à la fois.** Changer de quant ou de modèle passe par les variables, puis par un run de téléchargement et un run ordinaire. Les profils (nuit, coexistence avec Haru) et leur bascule automatique viendront plus tard, avec le service de gestion de la VRAM ou llama-swap.
 - **L’exclusivité des moteurs est une règle manuelle** tant que le service de gestion de la VRAM n’existe pas : arrêter un moteur avant d’en démarrer un autre.
 - **Un moteur arrêté ne répond pas.** Le futur harness devra le démarrer, ou se rabattre sur la 2060. Sa cible Prometheus apparaît `down`, comme quand `lab-forge` est éteinte : ce n’est pas une panne.
 - **Après une réinstallation de `lab-forge`, les modèles repassent par la passerelle**, puisqu’il n’y a pas de miroir.
@@ -62,7 +62,7 @@
   3. démarrer l’autre depuis son dossier : `docker compose up -d` dans `/srv/compose/llama-server` ou `/srv/compose/ollama`.
 
   Avec `restart: unless-stopped`, seul le moteur qui tournait avant un redémarrage de la machine repart.
-- Prometheus reçoit une cible `/metrics` par machine qui déclare `llama_server_listen_ip`, sur le modèle des cibles de node_exporter. Le [playbook de vérification](../../ansible/playbooks/diagnostics/verifier.yml) contrôle `/health` des moteurs démarrés, et signale les moteurs arrêtés sans les compter comme une panne.
+- Prometheus reçoit une cible `/metrics` (job `llm`) par machine qui déclare `llama_server_image`, comme le playbook, qui saute le rôle tant que l’image n’est pas publiée. Le [playbook de vérification](../../ansible/playbooks/diagnostics/verifier.yml) contrôle `/health` des moteurs démarrés, signale les moteurs arrêtés sans les compter comme une panne, et échoue si Ollama et llama-server tournent ensemble sur une machine.
 - Au déploiement, [Services](../architecture/services.md), [Réseau](../architecture/reseau.md) (port 8080) et [Parcours des requêtes](../architecture/parcours-des-requetes.md) sont mis à jour.
-- Changer de modèle : modifier le dépôt, le commit, le fichier et la somme dans `host_vars`, lancer `ansible-playbook playbooks/lab-forge.yml --tags modeles`, puis rejouer le rôle.
+- Changer de modèle : modifier le dépôt, le commit, les fichiers et leurs sommes dans `host_vars`, lancer `ansible-playbook playbooks/lab-forge.yml --ask-vault-pass --tags llama_server -e llama_server_download=true`, puis rejouer le rôle sans `-e`. Les procédures sont dans [Moteurs de lab-forge](../exploitation/moteurs-de-lab-forge.md).
 - Le rôle `ollama` télécharge encore ses modèles pendant le run (`ollama pull`). C’est acceptable pour les petits modèles de `lab-studio`, mais la même règle pourra lui être appliquée.

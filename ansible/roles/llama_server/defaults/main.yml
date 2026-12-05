@@ -1,0 +1,30 @@
+# Interface du rôle llama_server : valeurs par défaut, remplaçables dans host_vars ou group_vars.
+# Variables obligatoires, sans valeur par défaut :
+#   llama_server_image          : image llama.cpp « server-cuda » fixée par digest (nom@sha256:...), publiée dans le registry du NAS.
+#   llama_server_listen_ip      : adresse Homelab de la machine, sur laquelle l'API, /health et /metrics sont publiés. Jamais 0.0.0.0.
+#   llama_server_model_repo     : dépôt Hugging Face du modèle, ex. unsloth/Qwen4-35B-A3B-GGUF.
+#   llama_server_model_revision : commit Hugging Face figé, 40 caractères hexadécimaux.
+#   llama_server_model_files    : fichiers GGUF du modèle, chacun avec son chemin dans le dépôt (path) et sa somme SHA-256 (sha256).
+#                                 Le premier est passé à --model ; llama.cpp charge les suivants (découpage en plusieurs fichiers).
+#
+# Le rôle exige Docker (rôle docker), un GPU NVIDIA utilisable par Docker (rôle nvidia_gpu) et l'accès au registry (rôle registry_client).
+# Décision 006 : le rôle installe le moteur sans le démarrer, et ne télécharge un modèle que sur demande (llama_server_download).
+# Procédures : doc/exploitation/moteurs-de-lab-forge.md.
+
+llama_server_project: llama-server # Nom du projet Compose ; Docker l'inscrit sur chaque conteneur.
+llama_server_compose_dir: /srv/compose/llama-server # Dossier qui contient le fichier Compose sur l'hôte.
+llama_server_models_dir: /srv/models/llama # Fichiers GGUF, rangés par dépôt Hugging Face ; montés en lecture seule dans le conteneur.
+llama_server_port: 8080 # Port publié sur l'hôte pour l'API compatible OpenAI, /health et /metrics.
+
+llama_server_start: false # true : démarre le service à chaque run. false : installe sans démarrer, et recrée seulement un service déjà démarré.
+llama_server_download: false # true : télécharge les fichiers du modèle qui manquent ou diffèrent. À passer avec -e, jamais dans host_vars.
+llama_server_download_timeout: 120 # Secondes sans réponse avant d'abandonner un téléchargement ; un gros fichier peut durer bien plus longtemps au total.
+llama_server_health_retries: 60 # Essais de /health après un démarrage, espacés de 5 secondes : le chargement d'un gros modèle prend du temps.
+
+llama_server_alias: local-llm # Nom du modèle vu par les clients de l'API.
+llama_server_ctx_size: 32768 # Contexte total, en tokens.
+llama_server_parallel: 1 # Requêtes traitées en même temps ; le contexte est partagé entre elles.
+llama_server_mtp: false # Décodage spéculatif par la tête MTP intégrée au modèle, s'il en a une.
+llama_server_mtp_draft_max: 2 # Tokens proposés à chaque étape par la tête MTP.
+llama_server_model_args: [] # Options propres au modèle : placement des poids, échantillonnage par défaut… Déclarées avec le modèle dans host_vars.
+llama_server_extra_args: [] # Options d'essai, ajoutées en dernier, sans modifier le modèle Compose.

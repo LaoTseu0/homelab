@@ -17,3 +17,4 @@ prometheus_retention_size: 20GB # Plafond de la base : les données les plus anc
 
 prometheus_node_targets: "{{ groups['all'] | map('extract', hostvars) | selectattr('node_exporter_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle node_exporter : celles qui déclarent node_exporter_listen_ip.
 prometheus_gpu_targets: "{{ groups['all'] | map('extract', hostvars) | selectattr('nvidia_gpu_exporter_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle nvidia_gpu_exporter : celles qui déclarent nvidia_gpu_exporter_listen_ip.
+prometheus_llm_targets: "{{ groups['all'] | map('extract', hostvars) | selectattr('llama_server_image', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle llama_server : celles qui déclarent llama_server_image, comme le playbook.

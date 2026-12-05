@@ -324,6 +324,7 @@
     adresses: "{{ (hostvars[passerelle].dnsmasq_lan_reservations + hostvars[passerelle].dnsmasq_lan_host_records) | items2dict(key_name='name', value_name='ip') }}" # Nom de machine vers IP. Les tests appellent les IP : le DNS a déjà été testé, un échec ici vient du service.
     machines_jointes: "{{ groups['all'] | map('extract', hostvars) | selectattr('verifier_joignable', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui ont répondu au premier play.
     moteurs_llm: "{{ machines_jointes | map('extract', hostvars) | selectattr('ollama_image', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle ollama.
+    moteurs_llama: "{{ machines_jointes | map('extract', hostvars) | selectattr('llama_server_image', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle llama_server.
     machines_home_assistant: "{{ machines_jointes | map('extract', hostvars) | selectattr('home_assistant_images', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle home_assistant.
     machines_samba: "{{ machines_jointes | map('extract', hostvars) | selectattr('samba_users', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle samba.
     machines_node_exporter: "{{ machines_jointes | map('extract', hostvars) | selectattr('node_exporter_listen_ip', 'defined') | map(attribute='inventory_hostname') | list }}" # Machines qui reçoivent le rôle node_exporter.
@@ -350,11 +351,11 @@
       register: releve_ollama # Statut et liste des modèles, au format JSON.
       failed_when: false # Le verdict est rendu par l'assert suivant, qui contrôle aussi les modèles.
 
-    - name: "Ollama : API et modèles déclarés" # Le serveur répond, et chaque modèle de ollama_models est installé.
+    - name: "Ollama : API et modèles déclarés" # Le serveur répond, et chaque modèle de ollama_models est installé ; un moteur démarré au besoin peut être arrêté.
       ansible.builtin.assert: # Module qui échoue si une condition est fausse.
         that: # Toutes les conditions doivent être vraies.
-          - item.status == 200 # L'API a répondu.
-          - modeles_manquants | length == 0 # Aucun modèle déclaré ne manque.
+          - item.status == 200 or (item.status == -1 and not (hostvars[item.item].ollama_start | default(true) | bool)) # L'API a répondu, ou le moteur démarré au besoin est arrêté (connexion refusée).
+          - item.status != 200 or modeles_manquants | length == 0 # Si le serveur tourne, aucun modèle déclaré ne manque.
         fail_msg: "{{ item.item }} : statut {{ item.status }} {{ item.msg | default('') }} ; modèles manquants : {{ modeles_manquants | join(', ') }}" # Statut et modèles absents.
         quiet: true # N'affiche un message qu'en cas d'échec.
       vars: # Variables propres à cette tâche, recalculées pour chaque moteur.
@@ -366,6 +367,44 @@
         label: "{{ item.item }}" # Affiche seulement le nom de la machine.
       ignore_errors: true # Un échec n'arrête pas les tests suivants.
       register: test_ollama # Verdict, repris par le bilan.
+
+    - name: "llama.cpp : appeler /health de chaque moteur" # 200 quand le modèle est chargé, 503 pendant le chargement.
+      ansible.builtin.uri: # Module qui envoie une requête HTTP.
+        url: "http://{{ adresses[item] }}:{{ hostvars[item].llama_server_port | default(8080) }}/health" # 8080 : valeur par défaut du rôle llama_server.
+        timeout: 5 # Secondes d'attente au plus.
+      loop: "{{ moteurs_llama }}" # Une requête par moteur.
+      register: releve_llama # Statut de chaque moteur ; -1 si rien n'écoute.
+      failed_when: false # Le verdict est rendu par l'assert suivant.
+
+    - name: "llama.cpp : moteur prêt ou arrêté volontairement" # Démarré au besoin (décision 006) : arrêté n'est pas une panne, démarré doit être prêt.
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: item.status == 200 or (item.status == -1 and not (hostvars[item.item].llama_server_start | default(false) | bool)) # Prêt, ou arrêté alors qu'il n'est pas censé tourner en permanence.
+        fail_msg: "{{ item.item }} : statut {{ item.status }} {{ item.msg | default('') }} ; {{ 'modèle en cours de chargement, relancer la vérification.' if item.status == 503 else 'lire les journaux : docker logs llama-server.' }}" # Statut et piste.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      loop: "{{ releve_llama.results }}" # Une réponse par moteur.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.item }}" # Affiche seulement le nom de la machine.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_llama # Verdict, repris par le bilan.
+
+    - name: "Moteurs LLM : un seul démarré par machine" # Deux moteurs sur un GPU de 24 Go se disputeraient la VRAM (décision 006).
+      ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+        that: item not in moteurs_ollama_actifs or item not in moteurs_llama_actifs # Pas les deux à la fois.
+        fail_msg: "{{ item }} : Ollama et llama-server tournent ensemble. Arrêter l'un des deux : docker compose -p ollama stop, ou docker compose -p llama-server stop." # Commandes de bascule.
+        quiet: true # N'affiche un message qu'en cas d'échec.
+      vars: # Variables propres à cette tâche.
+        moteurs_ollama_actifs: "{{ releve_ollama.results | rejectattr('status', 'equalto', -1) | map(attribute='item') | list }}" # Machines où Ollama répond, même en erreur.
+        moteurs_llama_actifs: "{{ releve_llama.results | rejectattr('status', 'equalto', -1) | map(attribute='item') | list }}" # Machines où llama-server répond, même en chargement.
+      loop: "{{ moteurs_llm | intersect(moteurs_llama) }}" # Machines qui ont les deux moteurs.
+      ignore_errors: true # Un échec n'arrête pas les tests suivants.
+      register: test_moteurs_llm # Verdict, repris par le bilan.
+
+    - name: "Moteurs LLM : signaler les moteurs arrêtés" # Information, pas un échec : ces moteurs démarrent au besoin.
+      ansible.builtin.debug: # Module qui affiche une valeur.
+        msg: "Moteurs arrêtés, non testés : {{ arretes | join(', ') }}." # Moteur et machine.
+      vars: # Variables propres à cette tâche.
+        arretes: "{{ (releve_ollama.results | selectattr('status', 'equalto', -1) | map(attribute='item') | map('regex_replace', '^', 'Ollama sur ') | list) + (releve_llama.results | selectattr('status', 'equalto', -1) | map(attribute='item') | map('regex_replace', '^', 'llama-server sur ') | list) }}" # Moteurs qui ne répondent pas.
+      when: arretes | length > 0 # Seulement s'il y en a.
 
     - name: "Home Assistant : interface web" # La page d'accueil répond.
       ansible.builtin.uri: # Module qui envoie une requête HTTP ; il échoue si le statut n'est pas celui attendu.

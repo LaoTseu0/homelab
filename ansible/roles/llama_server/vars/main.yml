@@ -1,0 +1,4 @@
+# Valeurs dérivées de l'interface du rôle llama_server : à ne pas remplacer dans host_vars.
+
+llama_server_model_root: "{{ llama_server_models_dir }}/{{ llama_server_model_repo }}" # Dossier du dépôt Hugging Face sur l'hôte.
+llama_server_container_models_dir: /models # Montage des modèles dans le conteneur.

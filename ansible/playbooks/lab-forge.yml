@@ -16,8 +16,11 @@
       tags: [nvidia_gpu] # Permet « --tags nvidia_gpu ».
     - role: registry_client # Confiance et compte de lecture pour le registry du NAS.
       tags: [registry_client] # Permet « --tags registry_client ».
-    - role: ollama # Moteur LLM sur GPU et ses modèles.
+    - role: ollama # Moteur LLM bac à sable, installé sans être démarré (ollama_start: false).
       tags: [ollama] # Permet « --tags ollama » pour livrer seulement Ollama.
+    - role: llama_server # Moteur LLM principal (llama.cpp), installé sans être démarré ; décision 006.
+      tags: [llama_server] # Permet « --tags llama_server », et le téléchargement du modèle avec -e llama_server_download=true.
+      when: llama_server_image is defined # Sauté tant que l'image n'est pas publiée dans le registry.
     - role: node_exporter # Métriques du système, lues par Prometheus.
       tags: [node_exporter] # Permet « --tags node_exporter ».
     - role: nvidia_gpu_exporter # Métriques du GPU, lues par Prometheus ; après nvidia_gpu, qui installe le pilote.

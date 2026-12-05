@@ -7,4 +7,5 @@ ollama_project: ollama # Nom du projet Compose ; Docker l'inscrit sur chaque con
 ollama_compose_dir: /srv/compose/ollama # Dossier qui contient le fichier Compose sur l'hôte.
 ollama_volume: ollama # Volume Docker existant qui conserve les modèles téléchargés.
 ollama_port: 11434 # Port publié sur l'hôte pour l'API d'Ollama.
+ollama_start: true # true : démarre le service à chaque run. false : installe sans démarrer, et recrée seulement un service déjà démarré (décision 006).
 ollama_models: [] # Modèles à télécharger s'ils manquent (ex. qwen3:4b-instruct-2507-q4_K_M).

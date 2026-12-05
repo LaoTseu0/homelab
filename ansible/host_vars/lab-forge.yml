@@ -11,6 +11,36 @@ docker_containerd_root: /srv/containerd # Données de containerd, dont les image
 nvidia_gpu_driver_branch: 595-open # Branche du pilote Ubuntu ; les pilotes « open » supportent la 4090.
 ollama_image: "{{ registry_pull_endpoint }}/studio/ollama@sha256:44a722d67f64752ee8d8d1d19d26d83fce0a522af9eab1eafcc6f5c4f61990f0" # Image amd64 d'Ollama.
 ollama_models: [] # Aucun modèle téléchargé automatiquement pour l'instant.
+ollama_start: false # Bac à sable démarré au besoin, jamais en même temps que llama-server (décision 006).
+
+# Moteur principal : llama.cpp (décision 006). Installé sans être démarré ; procédures dans doc/exploitation/moteurs-de-lab-forge.md.
+llama_server_image: "{{ registry_pull_endpoint }}/studio/llama-cpp@sha256:ff3ec44c3a57184d30690f6873b7f420261c856b52b27bb1ab9e13a7f443c7d7" # Image server-cuda de ggml-org, publiée le 5 décembre 2026 ; sans cette variable, le rôle est sauté.
+llama_server_listen_ip: "{{ lab_forge_address }}" # API, /health et /metrics publiés sur l'adresse Homelab.
+llama_server_model_repo: unsloth/Qwen4-35B-A3B-GGUF # Dépôt Hugging Face du modèle.
+llama_server_model_revision: 85a51187d937d87d799be9a10fa30732ee31432c # Commit figé du dépôt.
+llama_server_model_files: # Quant UD-IQ4_XS, en deux fichiers (32 Go en tout).
+  - path: UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf # Le modèle et sa tête MTP : 20,5 Go, sur le GPU.
+    sha256: 513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c # Somme publiée par Hugging Face.
+  - path: UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf # La table n-gram (engram) en IQ4_NL : 11,5 Go, en RAM.
+    sha256: 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 # Somme publiée par Hugging Face.
+llama_server_alias: qwen4-35b-a3b # Nom du modèle vu par les clients de l'API.
+llama_server_ctx_size: 32768 # Premier essai ; à augmenter après mesure de la VRAM.
+llama_server_mtp: true # Premier démarrage avec MTP pour vérifier qu'il fonctionne ; à repasser à false pour les premières mesures.
+llama_server_model_args: # Options propres à Qwen4-35B-A3B.
+  - --load-mode # Mode de chargement des poids.
+  - mmap # Projette les fichiers en mémoire sans les copier.
+  - --lazy-mode # Chargement paresseux.
+  - "on" # Seules les lignes de la table n-gram réellement lues sont chargées en RAM.
+  - -ot # Placement de tenseurs choisis.
+  - per_layer_token_embd=CPU # La table n-gram reste en RAM : elle ne prend pas de VRAM.
+  - --temp # Échantillonnage recommandé en mode réflexion.
+  - "1.0" # Température.
+  - --top-p # Échantillonnage par probabilité cumulée.
+  - "0.95" # Seuil.
+  - --top-k # Nombre de candidats.
+  - "20" # Valeur recommandée.
+  - --min-p # Probabilité minimale.
+  - "0.0" # Désactivé, comme recommandé ; le défaut de llama.cpp serait 0.05.
 
 node_exporter_listen_ip: "{{ lab_forge_address }}" # Métriques publiées sur l'adresse Homelab.
 nvidia_gpu_exporter_listen_ip: "{{ lab_forge_address }}" # Métriques du GPU publiées sur l'adresse Homelab.

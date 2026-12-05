@@ -1,0 +1,54 @@
+# Géré par Ansible (rôle llama_server) : modifier le rôle ou ses variables, pas ce fichier.
+# Décision 006 : ce moteur et Ollama ne tournent jamais ensemble ; voir doc/exploitation/moteurs-de-lab-forge.md pour basculer.
+services: # Conteneurs du projet Compose.
+  llama-server: # Moteur LLM llama.cpp, API compatible OpenAI.
+    image: "{{ llama_server_image }}" # Image fixée par digest dans les variables de l'hôte.
+    container_name: llama-server # Nom fixe, lu par le rôle pour savoir si le service tourne.
+    restart: unless-stopped # Redémarre le conteneur sauf s'il a été arrêté volontairement, y compris après un redémarrage de la machine.
+    command: # Options passées à llama-server, le programme lancé par l'image.
+      - --model # Fichier GGUF à charger.
+      - "{{ llama_server_container_models_dir }}/{{ llama_server_model_repo }}/{{ llama_server_model_files[0].path }}" # Premier fichier du modèle ; llama.cpp trouve les suivants dans le même dossier.
+      - --alias # Nom du modèle vu par les clients.
+      - "{{ llama_server_alias }}" # Valeur de llama_server_alias.
+      - --host # Adresse d'écoute dans le conteneur.
+      - 0.0.0.0 # Toutes les interfaces du conteneur ; la publication ci-dessous limite l'accès à l'adresse Homelab.
+      - --port # Port d'écoute dans le conteneur.
+      - "8080" # Port interne, publié sous llama_server_port.
+      - --ctx-size # Contexte total, en tokens.
+      - "{{ llama_server_ctx_size }}" # Valeur de llama_server_ctx_size.
+      - --parallel # Requêtes traitées en même temps.
+      - "{{ llama_server_parallel }}" # Valeur de llama_server_parallel.
+      - --n-gpu-layers # Couches placées sur le GPU.
+      - "99" # Toutes ; les exceptions sont données par -ot dans llama_server_model_args.
+      - --flash-attn # Calcul d'attention optimisé, qui réduit la mémoire du contexte.
+      - "on" # Activé ; entre guillemets, sinon YAML le lirait comme un booléen.
+      - --jinja # Applique le modèle de conversation inclus dans le GGUF : appels d'outils et raisonnement.
+      - --metrics # Publie /metrics au format Prometheus.
+{% if llama_server_mtp | bool %}
+      - --spec-type # Décodage spéculatif.
+      - draft-mtp # Proposé par la tête MTP intégrée au modèle, sans second modèle.
+      - --spec-draft-n-max # Tokens proposés à chaque étape.
+      - "{{ llama_server_mtp_draft_max }}" # Valeur de llama_server_mtp_draft_max.
+{% endif %}
+{% for arg in llama_server_model_args %}
+      - {{ arg | string | to_json }} # Option propre au modèle (llama_server_model_args).
+{% endfor %}
+{% for arg in llama_server_extra_args %}
+      - {{ arg | string | to_json }} # Option d'essai (llama_server_extra_args).
+{% endfor %}
+    ports: # Ports publiés sur l'hôte.
+      - "{{ llama_server_listen_ip }}:{{ llama_server_port }}:8080" # Publié seulement sur l'adresse Homelab.
+    volumes: # Dossiers de l'hôte montés dans le conteneur.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ llama_server_models_dir }}" # Tous les modèles, pour qu'une option d'essai puisse en désigner un autre (--ple…).
+        target: "{{ llama_server_container_models_dir }}" # Emplacement lu par --model.
+        read_only: true # llama-server ne fait que lire les modèles.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le dossier ait été préparé par Ansible.
+    deploy: # Réglages de ressources.
+      resources: # Ressources demandées au moteur Docker.
+        reservations: # Ressources réservées au conteneur.
+          devices: # Périphériques matériels.
+            - driver: nvidia # Fournis par le runtime NVIDIA.
+              count: all # Tous les GPU de l'hôte.
+              capabilities: [gpu] # Accès au calcul GPU.

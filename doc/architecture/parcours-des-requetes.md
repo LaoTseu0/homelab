@@ -22,7 +22,7 @@ flowchart LR
     end
 
     subgraph forge["lab-forge · calcul sans état"]
-        gros["Moteur LLM · RTX 4090 · cible"]
+        gros["llama.cpp · RTX 4090"]
     end
 
     subgraph nas["NAS · état"]
@@ -42,7 +42,7 @@ Les flèches indiquent qui initie l’échange. Tous les appels aux modèles uti
 
 ## 1. Requête texte : travail et second cerveau
 
-**Statut :** cible. Ni le harness ni le moteur de `lab-forge` ne sont déployés.
+**Statut :** cible pour le harness, qui n’est pas déployé. Le moteur de `lab-forge` est en place depuis le 5 décembre 2026 : llama.cpp avec Qwen4-35B-A3B ([décision 006](../decisions/006-moteur-llm-de-lab-forge.md)), appelé pour l’instant à la main, depuis son interface web ou par `curl`.
 **Déclencheur :** un prompt envoyé depuis l’interface, qui reste à préciser.
 
 ```mermaid
@@ -50,7 +50,7 @@ sequenceDiagram
     participant UI as Interface
     participant H as Harness · lab-studio
     participant G as Git · NAS
-    participant L as Moteur LLM · lab-forge
+    participant L as llama.cpp · lab-forge
     UI->>H: prompt
     H->>G: lit les notes utiles
     H->>L: /v1/chat/completions
@@ -62,7 +62,7 @@ sequenceDiagram
 ```
 
 **Données :** le second cerveau est lu et écrit dans son dépôt Git du NAS. Le mode d’accès du harness (clone Git sur `lab-studio` ou montage Samba) reste à préciser. Rien n’est conservé sur `lab-forge`.
-**Si `lab-forge` est indisponible :** pas de gros modèle. Le harness renvoie une erreur, ou se rabat sur le petit modèle si la tâche le permet. Ce comportement reste à définir dans le harness.
+**Si `lab-forge` est indisponible, ou si llama-server est arrêté :** pas de gros modèle. Le harness renvoie une erreur, ou se rabat sur le petit modèle si la tâche le permet. Ce comportement reste à définir dans le harness.
 
 ## 2. Petit traitement
 
@@ -113,7 +113,7 @@ Le harness traite ensuite la requête comme au parcours 1 ou 2, selon le modèle
 
 ## 4. Période d’essai sur `lab-forge`
 
-**Statut :** cible.
+**Statut :** en place pour la bascule à la main entre llama.cpp et Ollama, le bac à sable. Les autres moteurs (vLLM…) restent une cible.
 **Déclencheur :** l’essai d’un autre modèle ou d’un autre moteur, décidé à la main.
 
 Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’est un compromis accepté dans la [décision 002](../decisions/002-repartition-des-roles.md#compromis-acceptés-pour-linstant).
@@ -124,8 +124,8 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 | 2. Petit traitement | Inchangé |
 | 3. Requête vocale | Inchangée si elle utilise le petit modèle |
 
-**Changer de modèle ou de moteur :** le harness appelle toujours l’API `/v1`. Seuls l’adresse ou le nom du modèle changent. Un autre moteur compatible OpenAI, comme vLLM ou llama.cpp, peut remplacer Ollama le temps de l’essai.
-**Revenir à la production :** redéployer le moteur et le modèle déclarés dans Ansible. La procédure reste à écrire, avec le playbook de `lab-forge`.
+**Changer de modèle ou de moteur :** le harness appelle toujours l’API `/v1`. Seuls l’adresse ou le nom du modèle changent : port 8080 pour llama-server, 11434 pour Ollama, le bac à sable. Un autre moteur compatible OpenAI, comme vLLM, peut remplacer llama-server le temps de l’essai.
+**Revenir à la production :** arrêter le moteur d’essai, puis redémarrer llama-server avec le modèle déclaré dans Ansible, selon la procédure [Moteurs de lab-forge](../exploitation/moteurs-de-lab-forge.md).
 
 ## À préciser
 

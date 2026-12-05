@@ -42,6 +42,10 @@
     ollama_container: "{{ (ollama_current.stdout | from_json)[0] }}" # Premier et seul objet renvoyé par docker inspect.
   when: ollama_current is not skipped # Seulement si le conteneur existe.
 
+- name: Retenir si le service tourne déjà # Un service démarré à la main reste démarré, et suit sa nouvelle définition.
+  ansible.builtin.set_fact: # Module qui définit une variable pour la suite du run.
+    ollama_running: "{{ ollama_current is not skipped and (ollama_current.stdout | from_json)[0].State.Running }}" # Vrai si le conteneur existe et tourne.
+
 - name: Préparer le dossier du projet Compose # Contient compose.yml et ses sauvegardes.
   ansible.builtin.file: # Module qui gère fichiers et dossiers.
     path: "{{ ollama_compose_dir }}" # Dossier du projet.
@@ -66,7 +70,16 @@
     name: "{{ ollama_volume }}" # Nom du volume.
     state: present # Le volume doit exister ; un volume existant est conservé tel quel.
 
-- name: Démarrer le projet Compose et attendre le conteneur # Crée ou met à jour le conteneur.
+- name: Télécharger l'image sans démarrer le service # Sur une machine où Ollama démarre au besoin (ollama_start: false).
+  community.docker.docker_compose_v2_pull: # Module équivalent à « docker compose pull ».
+    project_src: "{{ ollama_compose_dir }}" # Dossier qui contient compose.yml.
+    project_name: "{{ ollama_project }}" # Nom stable du projet.
+    policy: missing # Télécharge l'image seulement si elle manque.
+  when: # Toutes les conditions doivent être vraies.
+    - not (ollama_start | bool or ollama_running) # Sinon, la tâche suivante télécharge l'image en démarrant.
+    - not ansible_check_mode or not ollama_compose_file.changed # En simulation, Compose lirait l'ancien fichier.
+
+- name: Démarrer le projet Compose et attendre le conteneur # Crée ou met à jour le conteneur, s'il est voulu (ollama_start) ou déjà démarré.
   community.docker.docker_compose_v2: # Module équivalent à « docker compose up -d ».
     project_src: "{{ ollama_compose_dir }}" # Dossier qui contient compose.yml.
     project_name: "{{ ollama_project }}" # Nom stable du projet.
@@ -76,7 +89,9 @@
     wait: true # Attend que le conteneur soit démarré.
     wait_timeout: 180 # Délai maximal en secondes.
     remove_orphans: false # Ne retire aucun conteneur non déclaré.
-  when: not ansible_check_mode or not ollama_compose_file.changed # En simulation, Compose lirait l'ancien fichier.
+  when: # Toutes les conditions doivent être vraies.
+    - ollama_start | bool or ollama_running # Un service arrêté volontairement reste arrêté (décision 006).
+    - not ansible_check_mode or not ollama_compose_file.changed # En simulation, Compose lirait l'ancien fichier.
 
 - name: Lister les modèles déjà installés # Évite de retélécharger un modèle présent.
   ansible.builtin.command: # Module qui exécute une commande sans shell.
@@ -86,7 +101,10 @@
   retries: 10 # Nombre de nouvelles tentatives.
   delay: 3 # Secondes entre deux tentatives.
   until: ollama_installed_models.rc == 0 # Réessaie le temps que le serveur Ollama réponde.
-  when: ollama_models | length > 0 and not ansible_check_mode # Inutile sans modèle déclaré.
+  when: # Toutes les conditions doivent être vraies.
+    - ollama_models | length > 0 # Inutile sans modèle déclaré.
+    - ollama_start | bool or ollama_running # Les modèles se téléchargent par le serveur, qui doit tourner.
+    - not ansible_check_mode # En simulation, le conteneur n'a peut-être pas été créé.
 
 - name: Télécharger uniquement les modèles absents # Un modèle peut peser plusieurs gigaoctets.
   ansible.builtin.command: # Module qui exécute une commande sans shell.
@@ -96,4 +114,5 @@
   loop: "{{ ollama_models }}" # Une itération par modèle déclaré.
   when: # Toutes les conditions doivent être vraies.
     - not ansible_check_mode # Un téléchargement ne se simule pas.
+    - ollama_installed_models is not skipped # Le serveur tourne et a répondu.
     - ollama_model_tagged not in (ollama_installed_models.stdout_lines[1:] | map('split') | map('first') | list) # Le modèle n'est pas dans la liste (en-tête ignoré).

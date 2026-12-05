@@ -29,3 +29,14 @@ scrape_configs: # Un « job » par type de cible ; il devient le label job de ch
           instance: {{ machine }} # Nom d'inventaire, comme pour le job node.
 {% endfor %}
 {% endif %}
+{% if prometheus_llm_targets | length > 0 %}
+
+  - job_name: llm # Les llama-server : tokens par seconde, requêtes en cours, occupation du contexte.
+    # Ces moteurs démarrent au besoin (décision 006) : une cible « down » signifie le plus souvent « arrêté », pas « en panne ».
+    static_configs: # Liste fixe de cibles.
+{% for machine in prometheus_llm_targets %}
+      - targets: ['{{ hostvars[machine].llama_server_listen_ip }}:{{ hostvars[machine].llama_server_port | default(8080) }}'] # Adresse lue dans les variables de {{ machine }} ; 8080 : défaut du rôle llama_server.
+        labels: # Labels ajoutés à toutes les séries de cette cible.
+          instance: {{ machine }} # Nom d'inventaire, comme pour le job node.
+{% endfor %}
+{% endif %}

@@ -11,6 +11,7 @@
 | Le chemin d’une requête texte ou vocale jusqu’au modèle | [Parcours des requêtes](architecture/parcours-des-requetes.md) |
 | Les commandes pour préparer le poste et déployer | [Déployer](exploitation/deployer.md) |
 | La livraison d’une nouvelle version d’image | [Publier une image](exploitation/publier-une-image.md) |
+| Le téléchargement d’un modèle, et la bascule entre llama.cpp et Ollama sur `lab-forge` | [Moteurs de lab-forge](exploitation/moteurs-de-lab-forge.md) |
 | L’écran HDMI du NAS et son tableau de bord en plein écran | [Écran du NAS](exploitation/ecran-du-nas.md) |
 | La reprise après la panne du NAS | [Remettre le NAS en service](exploitation/remettre-le-nas-en-service.md) |
 | Ce qui donne root et la reprise d’un mot de passe perdu | [Sécurité des accès](exploitation/securite.md) |
