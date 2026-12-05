@@ -5,7 +5,9 @@ ansible_python_interpreter: /usr/bin/python3 # Python utilisé pour exécuter le
 
 # Mot de passe sudo de chaque machine, lu dans become_passwords, chiffrée dans become.yml à côté de ce fichier.
 # Chaque machine garde son propre mot de passe ; seul le mot de passe Vault est demandé, même pour site.yml.
-ansible_become_password: "{{ become_passwords[inventory_hostname] }}"
+# Le localhost implicite (control node) reçoit aussi ces variables, sans être dans l'inventaire : il n'a pas d'entrée,
+# et Ansible évalue ce mot de passe à chaque tâche en boucle, même sans become. Une machine de l'inventaire sans entrée échoue toujours.
+ansible_become_password: "{{ become_passwords[inventory_hostname] if inventory_hostname in groups['all'] else '' }}"
 
 # Adresses IP : la seule source de vérité. Les rôles et host_vars y font référence, sans recopier d'adresse.
 # Changer une adresse ici la change partout : réservation DHCP, relais SMB, registry et son certificat.
