@@ -56,7 +56,7 @@ Toutes les adresses de ce tableau sont définies une seule fois, dans les [varia
 | `lab-studio` | 8123/TCP | Interface Home Assistant. Accès depuis le PC admin via `http://192.168.50.252:8123` |
 | `lab-studio` | 11434/TCP | API Ollama, publiée par Compose |
 | `lab-studio` | 10200, 10300, 10400/TCP | Piper, Whisper et openWakeWord, publiés par Compose |
-| `lab-forge`, adresse Homelab | 8080/TCP | llama-server : API compatible OpenAI (`/v1`), interface web de chat, `/health` et `/metrics` lu par Prometheus. Démarré au besoin, sans authentification. Accès confirmé depuis le PC admin via `http://lab-forge.home.arpa:8080` |
+| `lab-forge`, adresse Homelab | 8080/TCP | llama-server : API compatible OpenAI (`/v1`), interface web de chat, `/health` et `/metrics` lu par Prometheus. Démarré au besoin, sans authentification. Accès confirmé depuis le PC admin le 5 décembre 2026 |
 | `lab-forge` | 11434/TCP | API Ollama, publiée par Compose. Bac à sable démarré au besoin, jamais en même temps que llama-server |
 | Les quatre machines, adresse Homelab | 9100/TCP | Métriques de node_exporter, lues par Prometheus. Sur le Pi 4, écoute sur `eth0` seulement, jamais côté Bbox. Voir la [décision 004](../decisions/004-metriques.md) |
 | `lab-studio`, `lab-forge`, adresse Homelab | 9835/TCP | Métriques des GPU NVIDIA (nvidia_gpu_exporter), lues par Prometheus. Sans authentification |
