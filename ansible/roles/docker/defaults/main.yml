@@ -1,6 +1,9 @@
 # Interface du rôle docker : valeurs par défaut, remplaçables dans host_vars ou group_vars.
 
-docker_data_root: "" # Dossier des données du moteur Docker ; vide = emplacement par défaut (/var/lib/docker) et daemon.json non géré.
+docker_data_root: "" # Dossier des données du moteur Docker ; vide = emplacement par défaut (/var/lib/docker).
+docker_log_max_size: "10m" # Taille d'un fichier de log par conteneur avant rotation ; vide = pas de rotation (comportement par défaut de Docker : logs sans limite).
+docker_log_max_file: "3" # Fichiers gardés par conteneur : au plus 30 Mo de logs chacun avec les valeurs par défaut.
+# daemon.json n'est géré que si docker_data_root ou docker_log_max_size est renseigné ; ses autres réglages (ex. runtime NVIDIA) sont conservés.
 docker_containerd_root: "" # Dossier des données de containerd ; vide = emplacement par défaut et config.toml non géré.
 docker_packages: # Paquets installés depuis le dépôt officiel Docker.
   - docker-ce # Moteur qui exécute les conteneurs.

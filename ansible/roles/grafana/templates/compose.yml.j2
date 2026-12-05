@@ -20,7 +20,8 @@ services: # Conteneurs du projet Compose.
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false" # Les versions sont choisies dans le dépôt, par digest.
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false" # Même chose pour les plugins.
       GF_NEWS_NEWS_FEED_ENABLED: "false" # Pas de fil d'actualités téléchargé.
-      GF_PLUGINS_PREINSTALL_DISABLED: "true" # Aucun plugin téléchargé au démarrage : l'image suffit.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true" # Aucun plugin téléchargé au démarrage : ceux de grafana_plugins sont installés par Ansible.
+      GF_PATHS_PLUGINS: /var/lib/grafana-plugins # Dossier des plugins, monté en lecture seule depuis grafana_plugins_dir.
     ports: # Ports publiés sur l'hôte.
       - "{{ grafana_listen_ip }}:{{ grafana_port }}:3000" # Publié seulement sur l'adresse Homelab.
     networks: # Réseaux Docker rejoints.
@@ -40,6 +41,12 @@ services: # Conteneurs du projet Compose.
         source: "{{ grafana_config_dir }}/dashboards" # Tableaux de bord JSON, copiés depuis le dépôt.
         target: /etc/grafana/dashboards # Chemin indiqué au fournisseur de tableaux de bord.
         read_only: true # L'interface ne peut pas les modifier.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le dossier ait été préparé par Ansible.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ grafana_plugins_dir }}" # Plugins de grafana_plugins, décompressés par Ansible.
+        target: /var/lib/grafana-plugins # Chemin indiqué par GF_PATHS_PLUGINS.
+        read_only: true # Grafana ne peut ni installer ni modifier un plugin lui-même.
         bind: # Options du montage.
           create_host_path: false # Exige que le dossier ait été préparé par Ansible.
       - type: bind # Montage direct d'un dossier de l'hôte.

@@ -21,3 +21,14 @@ grafana_anonymous_enabled: false # true : les visiteurs non connectés lisent le
 grafana_prometheus_network: "{{ prometheus_project | default('prometheus') }}_default" # Réseau créé par le Compose de Prometheus ; Grafana le rejoint pour l'appeler par son nom.
 grafana_prometheus_url: "http://prometheus:9090" # Adresse de Prometheus sur ce réseau : nom du conteneur et port interne.
 grafana_prometheus_scrape_interval: "{{ prometheus_scrape_interval | default('15s') }}" # Intervalle de lecture de Prometheus ; Grafana en tire la taille minimale de $__rate_interval.
+
+# Plugins installés par Ansible, comme les exporters : version fixée, archive vérifiée par sa somme SHA-256.
+# La somme est celle que publie grafana.com pour le paquet « any » de la version :
+#   https://grafana.com/api/plugins/<id>/versions/<version>  →  packages.any.sha256
+# Un plugin retiré de cette liste est aussi retiré du NAS. Voir doc/exploitation/tableau-de-bord-homelab-brain.md.
+grafana_plugins: # Liste vide : aucun plugin, Grafana garde ses seuls panneaux natifs.
+  - id: marcusolsson-dynamictext-panel # Business Text : panneau HTML/CSS alimenté par les requêtes, utilisé par « Homelab — Brain ».
+    version: "6.3.1" # Publiée le 3 novembre 2026, maintenue par Grafana Labs ; demande Grafana 12.3 ou plus.
+    checksum: "ed6f7e8b07fa6bc6922c3e6a41948408833bb0c60a2a867579437048718dc5d5" # Somme SHA-256 de l'archive ; une archive modifiée est refusée.
+grafana_plugins_dir: "{{ grafana_config_dir }}/plugins" # Plugins décompressés, montés en lecture seule dans le conteneur.
+grafana_plugins_download_dir: /var/cache/grafana-plugins # Archives téléchargées, conservées pour ne pas les retélécharger.

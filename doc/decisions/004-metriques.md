@@ -43,6 +43,28 @@ Relevé du 1er décembre 2026 sur les deux tours : ce que node_exporter voit dé
 - **Même modèle d’installation que node_exporter** : binaire officiel à version fixée, archive vérifiée par sa somme SHA-256, service systemd, écoute sur l’adresse Homelab seulement, cibles générées depuis l’inventaire, et un test dans le playbook de vérification.
 - **Les ventilateurs ne sont pas surveillés.** Sur tout le homelab, un seul ventilateur de tour serait lisible : la pompe du watercooling CPU de `lab-forge`. Une pompe ou un ventilateur en panne se voit en quelques minutes à la hausse de température du composant refroidi, que les règles d’alerte surveilleront.
 
+## Volume écrit sur le NVMe
+
+Relevé du 5 décembre 2026 dans Prometheus, avec des lectures toutes les 5 secondes : 1 146 points écrits par seconde, pour 5 960 séries actives. Le NVMe du NAS reçoit environ 24 ko/s en continu, soit 2 Go par jour : une usure négligeable. Par lecture, le job `node` donne 4 410 points pour les quatre machines, le job `prometheus` 968 et le job `gpu` 373.
+
+Ce qui est retiré parce que personne ne le lit :
+
+| Séries | Où | Pourquoi elles existaient | Réglage |
+|---|---|---|---|
+| `node_network_*` des interfaces `veth…`, `br-…`, `docker0` | Machines avec Docker | Une interface par conteneur, recréée à chaque redémarrage | `node_exporter_netdev_exclude` |
+| `node_scrape_collector_*` | Toutes | node_exporter qui mesure ses propres collecteurs | `metric_relabel_configs` du job `node` |
+| `node_softnet_*`, `node_schedstat_*` | Toutes | Statistiques internes du noyau, par cœur | `node_exporter_disabled_collectors` |
+| `node_nfs_*`, `node_nfsd_*` | NAS, `lab-1` | Aucun partage NFS dans le homelab | `node_exporter_disabled_collectors` |
+| `node_cpufreq_*`, `node_thermal_zone_*` | Toutes | Fréquence par cœur, et températures déjà lues par `hwmon` | `node_exporter_disabled_collectors` |
+| `node_cpu_guest_seconds_total` | Toutes | Temps CPU des machines virtuelles : il n’y en a pas | `node_exporter_cpu_guest` |
+| Systèmes de fichiers virtuels (`overlay`, `tmpfs`, `squashfs`…) | Toutes | Un point de montage par conteneur | `node_exporter_fs_types_exclude` |
+
+Le job `prometheus` passe aussi à une lecture toutes les 30 secondes (`prometheus_self_scrape_interval`) : ce sont ses propres métriques, qui évoluent lentement.
+
+**Les logs des conteneurs** tournent désormais : 3 fichiers de 10 Mo au plus par conteneur (`docker_log_max_size`, `docker_log_max_file` du rôle docker). Avant, Docker les gardait sans limite. La rotation ne vaut que pour les conteneurs créés après le changement. Le redémarrage de Docker qui l’applique redémarre aussi les conteneurs.
+
+**Reste à regarder :** la carte microSD du NAS reçoit environ 10 ko/s en continu, soit 0,85 Go par jour, ce qui compte davantage pour une carte que pour un NVMe. `sudo iotop -aoP` sur le NAS dira quel processus écrit (journald, apt, ou autre).
+
 ## Alternatives écartées
 
 - **Paquet `prometheus-node-exporter` de la distribution** : Debian Trixie et Ubuntu 26.04 ne livrent pas la même version, et les noms de métriques changent d’une version à l’autre.

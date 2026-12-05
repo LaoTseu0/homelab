@@ -1,0 +1,1839 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "homelab-brain",
+    "namespace": "default"
+  },
+  "spec": {
+    "annotations": [
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "spec": {}
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "builtIn": true
+        }
+      }
+    ],
+    "cursorSync": "Off",
+    "description": "Vue dense façon second brain : topologie, LLM, tours GPU. Demande le plugin Business Text. Voir doc/exploitation/tableau-de-bord-homelab-brain.md.",
+    "editable": true,
+    "elements": {
+      "panel-1": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "",
+          "description": "En-tête : machines, GPU, LLM et état général. Business Text.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "up{job=\"node\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max(nvidia_smi_temperature_gpu)",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(nvidia_smi_power_draw_watts)",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * max(nvidia_smi_memory_used_bytes / nvidia_smi_memory_total_bytes)",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(increase(llamacpp:tokens_predicted_total[1m])) / sum(increase(llamacpp:tokens_predicted_seconds_total[1m])) > 0",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max(100 * (1 - node_filesystem_avail_bytes{mountpoint=~\"/|/srv\"} / node_filesystem_size_bytes{mountpoint=~\"/|/srv\"}))",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max(up{job=\"llm\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "const E = context.element;\nconst S = (context.panelData && context.panelData.series) || [];\nconst C = { ok: '#5bd17a', warn: '#f0c419', crit: '#ff5d5d', line: '#1d232c', dim: '#7c8794', mute: '#4d5763', ink: '#d7dde5', llm: '#e0567d', panel: '#0e1116' };\nconst HC = { 'nas': '#2dbfa0', 'lab-1': '#9b7bf0', 'lab-studio': '#3d8bfd', 'lab-forge': '#f08a24' };\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst arr = a => !a ? [] : Array.isArray(a) ? a : (a.toArray ? a.toArray() : Array.from(a));\nconst num = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? null : Number(x);\nconst pts = ref => { const out = []; for (const f of S) { if (f.refId !== ref) continue; for (const fl of f.fields || []) { if (fl.type !== 'number') continue; const a = arr(fl.values); out.push({ l: fl.labels || {}, v: num(a[a.length - 1]), all: a.map(num) }); } } return out; };\nconst val = (ref, m) => { const p = pts(ref).find(x => !m || Object.keys(m).every(k => x.l[k] === m[k])); return p ? p.v : null; };\nconst fmt = (v, d) => v === null ? '—' : Number(v).toFixed(d || 0);\nconst lvl = (v, w, c) => v === null ? C.dim : v >= c ? C.crit : v >= w ? C.warn : C.ok;\nconst row = (l, v, u, p, col) => '<div class=\"hb-row\"><div class=\"hb-t\"><span>' + esc(l) + '</span><span style=\"color:' + col + '\">' + v + esc(u) + '</span></div><div class=\"hb-bar\"><i style=\"width:' + (p === null ? 0 : Math.max(0, Math.min(100, p))) + '%;background:' + col + '\"></i></div></div>';\nconst head = (n, col, title, sub, k) => '<div class=\"hb-h\"><span class=\"hb-n\" style=\"background:' + col + '\">' + n + '</span><b>' + esc(title) + '</b>' + (sub ? '· ' + esc(sub) : '') + (k ? '<span class=\"hb-k\">' + esc(k) + '</span>' : '') + '</div>';\n// Pendant un rafraîchissement, le plugin rappelle ce script avec des données vides : on garde l'affichage précédent.\nconst ST = context.panelData && context.panelData.state;\nif (ST === 'Loading' || ST === 'NotStarted') return;\n// À chaque rafraîchissement, le plugin rappelle d'abord le script avec l'ancien jeu de données, dont Grafana a déjà vidé les valeurs :\n// une trame annonce des lignes mais ses champs n'ont plus rien. On garde l'affichage précédent, le second appel apporte les nouvelles données.\nif (this && this.lastSeries === S) return;\nif (S.some(f => (f.length || 0) > 0 && (f.fields || []).some(fl => fl.type === 'number' && arr(fl.values).length === 0))) return;\nif (this) this.lastSeries = S;\n// Met à jour le DOM existant nœud par nœud : pas de clignotement, et les animations SVG continuent.\nconst morph = (a, b) => {\n  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }\n  if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }\n  if (a.nodeType !== 1) return;\n  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);\n  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);\n  const ac = Array.from(a.childNodes), bc = Array.from(b.childNodes);\n  bc.forEach((n, i) => { if (i < ac.length) morph(ac[i], n); else a.appendChild(n.cloneNode(true)); });\n  for (let i = bc.length; i < ac.length; i++) ac[i].remove();\n};\nconst render = html => {\n  const tpl = document.createElement('template'); tpl.innerHTML = html.trim();\n  const nw = tpl.content.firstElementChild, cur = E.firstElementChild;\n  if (cur && E.childElementCount === 1) morph(cur, nw); else E.replaceChildren(nw);\n};\nconst reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n\nconst OPTIONAL = ['lab-forge'];\nconst hosts = ['nas', 'lab-1', 'lab-studio', 'lab-forge'];\nlet crit = 0, warn = 0;\nconst dots = hosts.map(h => {\n  const up = val('A', { instance: h });\n  if (up !== 1 && !OPTIONAL.includes(h)) crit++;\n  const col = up === 1 ? HC[h] : (OPTIONAL.includes(h) ? C.mute : C.crit);\n  return '<span class=\"hb-dot\"><i style=\"background:' + col + '\"></i><span style=\"color:' + (up === 1 ? C.ink : col) + '\">' + h + (up === 1 ? '' : ' · off') + '</span></span>';\n}).join('');\nconst t = val('B'), p = val('C'), vr = val('D'), tps = val('E'), disk = val('F'), llmUp = val('G');\nif (t !== null && t >= 83) crit++; else if (t !== null && t >= 75) warn++;\nif (disk !== null && disk >= 90) crit++; else if (disk !== null && disk >= 80) warn++;\nconst health = crit ? ['CRITICAL', C.crit] : warn ? ['WARNING', C.warn] : ['OK', C.ok];\nconst tpsTxt = llmUp === 1 ? (tps === null ? '<span style=\"color:' + C.dim + '\">idle</span>' : fmt(tps, 1) + '<small> tok/s</small>') : '<span style=\"color:' + C.mute + '\">off</span>';\nrender('<div class=\"hb-stats\">'\n  + '<div class=\"hb-st\"><div class=\"hb-l\">machines · up</div><div class=\"hb-dots\">' + dots + '</div></div>'\n  + '<div class=\"hb-st\"><div class=\"hb-l\">gpu temp max</div><div class=\"hb-v\" style=\"color:' + lvl(t, 75, 83) + '\">' + fmt(t) + '<small> °C</small></div></div>'\n  + '<div class=\"hb-st\"><div class=\"hb-l\">gpu power</div><div class=\"hb-v\">' + fmt(p) + '<small> W</small></div></div>'\n  + '<div class=\"hb-st\"><div class=\"hb-l\">vram max</div><div class=\"hb-v\" style=\"color:' + lvl(vr, 90, 98) + '\">' + fmt(vr) + '<small> %</small></div></div>'\n  + '<div class=\"hb-st\"><div class=\"hb-l\">llm · génération</div><div class=\"hb-v\" style=\"color:' + C.llm + '\">' + tpsTxt + '</div></div>'\n  + '<div class=\"hb-st\"><div class=\"hb-l\">health</div><div class=\"hb-v\" style=\"color:' + health[1] + '\">' + health[0] + '</div></div>'\n  + '</div>');\n",
+                "content": "<div class=\"hb-root\"></div>",
+                "defaultContent": "<div class=\"hb-root\"></div>",
+                "contentPartials": [],
+                "editor": {
+                  "format": "auto",
+                  "language": "html"
+                },
+                "editors": [
+                  "styles",
+                  "afterRender"
+                ],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "data",
+                "status": "",
+                "styles": "height: 100%;\noverflow: hidden !important;\nfont-family: \"JetBrains Mono\", \"DejaVu Sans Mono\", Consolas, ui-monospace, monospace;\n.hb-root { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 8px; background: #0e1116; border: 1px solid #1d232c; padding: 10px 12px; color: #d7dde5; font-size: 13px; line-height: 1.45; overflow: hidden; }\n.hb-root * { box-sizing: border-box; min-width: 0; }\n.hb-h { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7c8794; white-space: nowrap; overflow: hidden; }\n.hb-n { font-size: 11px; font-weight: 700; padding: 1px 6px; color: #07090c; }\n.hb-h b { color: #d7dde5; }\n.hb-h .hb-k { margin-left: auto; font-size: 11px; color: #4d5763; }\n.hb-foot { margin-top: auto; font-size: 11px; color: #4d5763; }\n.hb-stats { display: grid; grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); gap: 8px; height: 100%; }\n.hb-st { background: #0e1116; border: 1px solid #1d232c; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }\n.hb-st .hb-l { font-size: 11px; color: #7c8794; }\n.hb-st .hb-v { font-size: 26px; font-weight: 700; line-height: 1.1; }\n.hb-st .hb-v small { font-size: 13px; color: #7c8794; font-weight: 400; }\n.hb-dots { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }\n.hb-dot { display: flex; align-items: center; gap: 6px; font-size: 13px; }\n.hb-dot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }\n.hb-rows { display: flex; flex-direction: column; gap: 7px; }\n.hb-row .hb-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }\n.hb-row .hb-t span:last-child { white-space: nowrap; }\n.hb-bar { height: 3px; background: #1d232c; margin-top: 3px; }\n.hb-bar i { display: block; height: 100%; }\n.hb-kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }\n.hb-kv div { border: 1px solid #1d232c; padding: 5px 8px; }\n.hb-kv .hb-l { font-size: 11px; color: #7c8794; }\n.hb-kv .hb-v { font-size: 18px; font-weight: 700; }\n.hb-big { font-size: 56px; font-weight: 700; line-height: 1; color: #e0567d; }\n.hb-big small { font-size: 14px; color: #7c8794; font-weight: 400; }\n.hb-hist { display: flex; align-items: flex-end; gap: 3px; flex: 1; min-height: 50px; }\n.hb-hist i { flex: 1; background: #e0567d; opacity: .85; display: block; }\n.hb-topo { position: relative; flex: 1; min-height: 200px; }\n.hb-topo svg { position: absolute; inset: 0; width: 100%; height: 100%; }\n.hb-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #4d5763; border: 1px dashed #2a323d; }\n.hb-off b { font-size: 28px; color: #7c8794; }\n.hb-log { font-size: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; }\n.hb-log .hb-tag { color: #07090c; padding: 0 5px; font-size: 11px; }\n.hb-log .hb-r { color: #4d5763; text-align: right; }\n.hb-ph { border: 1px dashed #2a323d; padding: 3px 8px; color: #4d5763; font-size: 12px; }\n.hb-ph b { color: #7c8794; font-weight: 400; }\n& > .dt-row { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 0; margin: 0; border: 0; }\n& > .dt-row > div { flex: 1 1 auto; min-height: 0; }\n.hb-stats { height: 100%; }\n.hb-rows { flex: 1; justify-content: space-evenly; }\n.hb-bar i { transition: width .8s ease-out; }\n.hb-hist i { transition: height .8s ease-out; }\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-2": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "",
+          "description": "01 Topologie : chaque cible de Prometheus et son état (up), CPU des machines. Business Text.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "up",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[1m])))",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "prometheus_tsdb_head_series",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "rate(prometheus_tsdb_head_samples_appended_total[2m])",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "const E = context.element;\nconst S = (context.panelData && context.panelData.series) || [];\nconst C = { ok: '#5bd17a', warn: '#f0c419', crit: '#ff5d5d', line: '#1d232c', dim: '#7c8794', mute: '#4d5763', ink: '#d7dde5', llm: '#e0567d', panel: '#0e1116' };\nconst HC = { 'nas': '#2dbfa0', 'lab-1': '#9b7bf0', 'lab-studio': '#3d8bfd', 'lab-forge': '#f08a24' };\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst arr = a => !a ? [] : Array.isArray(a) ? a : (a.toArray ? a.toArray() : Array.from(a));\nconst num = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? null : Number(x);\nconst pts = ref => { const out = []; for (const f of S) { if (f.refId !== ref) continue; for (const fl of f.fields || []) { if (fl.type !== 'number') continue; const a = arr(fl.values); out.push({ l: fl.labels || {}, v: num(a[a.length - 1]), all: a.map(num) }); } } return out; };\nconst val = (ref, m) => { const p = pts(ref).find(x => !m || Object.keys(m).every(k => x.l[k] === m[k])); return p ? p.v : null; };\nconst fmt = (v, d) => v === null ? '—' : Number(v).toFixed(d || 0);\nconst lvl = (v, w, c) => v === null ? C.dim : v >= c ? C.crit : v >= w ? C.warn : C.ok;\nconst row = (l, v, u, p, col) => '<div class=\"hb-row\"><div class=\"hb-t\"><span>' + esc(l) + '</span><span style=\"color:' + col + '\">' + v + esc(u) + '</span></div><div class=\"hb-bar\"><i style=\"width:' + (p === null ? 0 : Math.max(0, Math.min(100, p))) + '%;background:' + col + '\"></i></div></div>';\nconst head = (n, col, title, sub, k) => '<div class=\"hb-h\"><span class=\"hb-n\" style=\"background:' + col + '\">' + n + '</span><b>' + esc(title) + '</b>' + (sub ? '· ' + esc(sub) : '') + (k ? '<span class=\"hb-k\">' + esc(k) + '</span>' : '') + '</div>';\n// Pendant un rafraîchissement, le plugin rappelle ce script avec des données vides : on garde l'affichage précédent.\nconst ST = context.panelData && context.panelData.state;\nif (ST === 'Loading' || ST === 'NotStarted') return;\n// À chaque rafraîchissement, le plugin rappelle d'abord le script avec l'ancien jeu de données, dont Grafana a déjà vidé les valeurs :\n// une trame annonce des lignes mais ses champs n'ont plus rien. On garde l'affichage précédent, le second appel apporte les nouvelles données.\nif (this && this.lastSeries === S) return;\nif (S.some(f => (f.length || 0) > 0 && (f.fields || []).some(fl => fl.type === 'number' && arr(fl.values).length === 0))) return;\nif (this) this.lastSeries = S;\n// Met à jour le DOM existant nœud par nœud : pas de clignotement, et les animations SVG continuent.\nconst morph = (a, b) => {\n  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }\n  if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }\n  if (a.nodeType !== 1) return;\n  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);\n  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);\n  const ac = Array.from(a.childNodes), bc = Array.from(b.childNodes);\n  bc.forEach((n, i) => { if (i < ac.length) morph(ac[i], n); else a.appendChild(n.cloneNode(true)); });\n  for (let i = bc.length; i < ac.length; i++) ac[i].remove();\n};\nconst render = html => {\n  const tpl = document.createElement('template'); tpl.innerHTML = html.trim();\n  const nw = tpl.content.firstElementChild, cur = E.firstElementChild;\n  if (cur && E.childElementCount === 1) morph(cur, nw); else E.replaceChildren(nw);\n};\nconst reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n\nconst up = (job, inst) => val('A', inst ? { job: job, instance: inst } : { job: job });\nconst cpu = h => val('B', { instance: h });\n// Nœuds : machines (m), services avec une sonde (job), services sans sonde (probe: false).\nconst N = {\n  prom:   { x: 330, y: 200, r: 30, l: 'prometheus', c: HC['nas'], core: 1, st: up('prometheus') },\n  nas:    { x: 250, y: 125, r: 16, l: 'nas', c: HC['nas'], m: 1, st: up('node', 'nas') },\n  graf:   { x: 245, y: 290, r: 9, l: 'grafana', c: HC['nas'], st: 1 },\n  reg:    { x: 200, y: 205, r: 8, l: 'registry', c: HC['nas'], probe: false },\n  kio:    { x: 320, y: 335, r: 7, l: 'kiosk', c: HC['nas'], probe: false },\n  lab1:   { x: 90, y: 85, r: 14, l: 'lab-1', c: HC['lab-1'], m: 1, st: up('node', 'lab-1') },\n  smb:    { x: 70, y: 175, r: 7, l: 'relais smb', c: HC['lab-1'], probe: false },\n  studio: { x: 560, y: 90, r: 18, l: 'lab-studio', c: HC['lab-studio'], m: 1, st: up('node', 'lab-studio') },\n  oll:    { x: 680, y: 55, r: 9, l: 'ollama', c: HC['lab-studio'], probe: false },\n  ha:     { x: 690, y: 145, r: 8, l: 'home assistant', c: HC['lab-studio'], probe: false },\n  g2:     { x: 600, y: 190, r: 8, l: 'rtx 2060', c: HC['lab-studio'], st: up('gpu', 'lab-studio') },\n  forge:  { x: 555, y: 300, r: 22, l: 'lab-forge', c: HC['lab-forge'], m: 1, st: up('node', 'lab-forge') },\n  llama:  { x: 690, y: 265, r: 11, l: 'llama-server', c: C.llm, st: up('llm', 'lab-forge') },\n  g4:     { x: 640, y: 368, r: 9, l: 'rtx 4090', c: HC['lab-forge'], st: up('gpu', 'lab-forge') }\n};\nconst host = { nas: 'nas', lab1: 'lab-1', studio: 'lab-studio', forge: 'lab-forge' };\n// Liens : scrape (pointillés animés, de la cible vers Prometheus) ou appartenance (trait plein).\nconst L = [['prom','nas',1],['prom','lab1',1],['prom','studio',1],['prom','forge',1],['prom','g2',1],['prom','g4',1],['prom','llama',1],\n  ['nas','graf'],['nas','reg'],['nas','kio'],['nas','prom'],['lab1','smb'],['studio','oll'],['studio','ha'],['studio','g2'],['forge','llama'],['forge','g4']];\nconst on = k => N[k].st === 1;\nconst colOf = k => N[k].probe === false ? C.mute : on(k) ? N[k].c : (k === 'forge' || k === 'g4' || k === 'llama') ? C.mute : C.crit;\n// Poussière décorative autour des nœuds, toujours la même (graine fixe).\nlet seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;\nconst keys = Object.keys(N); let s = '<g>';\nfor (let i = 0; i < 90; i++) { const k = N[keys[Math.floor(rnd() * keys.length)]]; const a = rnd() * 6.28, d = 30 + rnd() * 55;\n  s += '<circle cx=\"' + (k.x + Math.cos(a) * d).toFixed(1) + '\" cy=\"' + (k.y + Math.sin(a) * d * .8).toFixed(1) + '\" r=\"' + (1 + rnd() * 2).toFixed(1) + '\" fill=\"' + k.c + '\" opacity=\"' + (on(keys[0]) ? .3 : .15) + '\"/>'; }\ns += '</g>';\nL.forEach(([a, b, sc]) => { const A = N[a], B = N[b], live = sc && on(b);\n  s += '<line x1=\"' + A.x + '\" y1=\"' + A.y + '\" x2=\"' + B.x + '\" y2=\"' + B.y + '\" stroke=\"' + (sc ? colOf(b) : C.line) + '\" stroke-opacity=\"' + (sc ? (live ? .5 : .25) : 1) + '\" stroke-width=\"' + (sc ? 1.2 : 1) + '\"' + (sc ? ' stroke-dasharray=\"3 4\"' : '') + '/>';\n  if (live && !reduced) s += '<circle r=\"2.4\" fill=\"' + B.c + '\"><animateMotion dur=\"2.6s\" repeatCount=\"indefinite\" begin=\"-' + (rnd() * 2.6).toFixed(2) + 's\" path=\"M' + B.x + ' ' + B.y + ' L' + A.x + ' ' + A.y + '\"/></circle>'; });\nkeys.forEach(key => { const k = N[key], c = colOf(key), hollow = k.probe === false || !on(key);\n  s += '<circle cx=\"' + k.x + '\" cy=\"' + k.y + '\" r=\"' + k.r + '\" fill=\"' + (k.core ? C.panel : c) + '\" fill-opacity=\"' + (k.core ? 1 : hollow ? .05 : k.m ? .25 : .8) + '\" stroke=\"' + c + '\" stroke-width=\"' + (k.m || k.core ? 2 : 1) + '\"' + (k.probe === false ? ' stroke-dasharray=\"2 3\"' : '') + '/>';\n  if (k.core) { s += '<text x=\"' + k.x + '\" y=\"' + (k.y + 7) + '\" text-anchor=\"middle\" font-size=\"20\" font-weight=\"700\" fill=\"' + c + '\">p</text>'\n    + '<text x=\"' + k.x + '\" y=\"' + (k.y + 52) + '\" text-anchor=\"middle\" font-size=\"11\" fill=\"' + C.dim + '\">une mémoire · toutes les machines</text>'; return; }\n  let label = k.l; if (k.m) { const v = cpu(host[key]); label += on(key) ? ' · ' + fmt(v) + '%' : ' · off'; }\n  const w = label.length * 7 + 14, y = k.m ? k.y - k.r - 21 : k.y + k.r + 4;\n  s += '<rect x=\"' + (k.x - w / 2) + '\" y=\"' + y + '\" width=\"' + w + '\" height=\"17\" rx=\"8\" fill=\"' + C.panel + '\" stroke=\"' + c + '\" stroke-opacity=\".8\"/>'\n    + '<text x=\"' + k.x + '\" y=\"' + (y + 12.5) + '\" text-anchor=\"middle\" font-size=\"11\" fill=\"' + (k.m && on(key) ? C.ink : c) + '\">' + esc(label) + '</text>'; });\n// Encadré : état des jobs, lu dans up.\nconst jobs = {}; pts('A').forEach(p => { const j = p.l.job || '?'; jobs[j] = jobs[j] || [0, 0]; jobs[j][1]++; if (p.v === 1) jobs[j][0]++; });\nconst jl = Object.keys(jobs).sort();\ns += '<g font-size=\"11\"><rect x=\"12\" y=\"' + (395 - 22 - jl.length * 14) + '\" width=\"150\" height=\"' + (18 + jl.length * 14) + '\" fill=\"' + C.panel + '\" stroke=\"' + C.line + '\"/>'\n  + '<text x=\"22\" y=\"' + (395 - 8 - jl.length * 14) + '\" fill=\"' + C.warn + '\">job · up</text>'\n  + jl.map((j, i) => '<text x=\"22\" y=\"' + (395 - jl.length * 14 + 6 + i * 14) + '\" fill=\"' + C.dim + '\">' + esc(j) + '</text><text x=\"120\" y=\"' + (395 - jl.length * 14 + 6 + i * 14) + '\" fill=\"' + (jobs[j][0] === jobs[j][1] ? C.ink : C.warn) + '\">' + jobs[j][0] + '/' + jobs[j][1] + '</text>').join('') + '</g>';\nconst series = val('C'), sps = val('D');\nrender('<div class=\"hb-root\">' + head('01', HC['nas'], 'TOPOLOGY', 'prometheus lit tout le homelab', 'pointillés : pas de sonde')\n  + '<div class=\"hb-topo\"><svg viewBox=\"0 0 760 400\" preserveAspectRatio=\"xMidYMid meet\" font-family=\"JetBrains Mono, DejaVu Sans Mono, monospace\">' + s + '</svg></div>'\n  + '<div class=\"hb-foot\">' + pts('A').length + ' cibles · ' + fmt(series) + ' séries actives · ' + fmt(sps) + ' échantillons/s</div></div>');\n",
+                "content": "<div class=\"hb-root\"></div>",
+                "defaultContent": "<div class=\"hb-root\"></div>",
+                "contentPartials": [],
+                "editor": {
+                  "format": "auto",
+                  "language": "html"
+                },
+                "editors": [
+                  "styles",
+                  "afterRender"
+                ],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "data",
+                "status": "",
+                "styles": "height: 100%;\noverflow: hidden !important;\nfont-family: \"JetBrains Mono\", \"DejaVu Sans Mono\", Consolas, ui-monospace, monospace;\n.hb-root { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 8px; background: #0e1116; border: 1px solid #1d232c; padding: 10px 12px; color: #d7dde5; font-size: 13px; line-height: 1.45; overflow: hidden; }\n.hb-root * { box-sizing: border-box; min-width: 0; }\n.hb-h { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7c8794; white-space: nowrap; overflow: hidden; }\n.hb-n { font-size: 11px; font-weight: 700; padding: 1px 6px; color: #07090c; }\n.hb-h b { color: #d7dde5; }\n.hb-h .hb-k { margin-left: auto; font-size: 11px; color: #4d5763; }\n.hb-foot { margin-top: auto; font-size: 11px; color: #4d5763; }\n.hb-stats { display: grid; grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); gap: 8px; height: 100%; }\n.hb-st { background: #0e1116; border: 1px solid #1d232c; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }\n.hb-st .hb-l { font-size: 11px; color: #7c8794; }\n.hb-st .hb-v { font-size: 26px; font-weight: 700; line-height: 1.1; }\n.hb-st .hb-v small { font-size: 13px; color: #7c8794; font-weight: 400; }\n.hb-dots { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }\n.hb-dot { display: flex; align-items: center; gap: 6px; font-size: 13px; }\n.hb-dot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }\n.hb-rows { display: flex; flex-direction: column; gap: 7px; }\n.hb-row .hb-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }\n.hb-row .hb-t span:last-child { white-space: nowrap; }\n.hb-bar { height: 3px; background: #1d232c; margin-top: 3px; }\n.hb-bar i { display: block; height: 100%; }\n.hb-kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }\n.hb-kv div { border: 1px solid #1d232c; padding: 5px 8px; }\n.hb-kv .hb-l { font-size: 11px; color: #7c8794; }\n.hb-kv .hb-v { font-size: 18px; font-weight: 700; }\n.hb-big { font-size: 56px; font-weight: 700; line-height: 1; color: #e0567d; }\n.hb-big small { font-size: 14px; color: #7c8794; font-weight: 400; }\n.hb-hist { display: flex; align-items: flex-end; gap: 3px; flex: 1; min-height: 50px; }\n.hb-hist i { flex: 1; background: #e0567d; opacity: .85; display: block; }\n.hb-topo { position: relative; flex: 1; min-height: 200px; }\n.hb-topo svg { position: absolute; inset: 0; width: 100%; height: 100%; }\n.hb-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #4d5763; border: 1px dashed #2a323d; }\n.hb-off b { font-size: 28px; color: #7c8794; }\n.hb-log { font-size: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; }\n.hb-log .hb-tag { color: #07090c; padding: 0 5px; font-size: 11px; }\n.hb-log .hb-r { color: #4d5763; text-align: right; }\n.hb-ph { border: 1px dashed #2a323d; padding: 3px 8px; color: #4d5763; font-size: 12px; }\n.hb-ph b { color: #7c8794; font-weight: 400; }\n& > .dt-row { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 0; margin: 0; border: 0; }\n& > .dt-row > div { flex: 1 1 auto; min-height: 0; }\n.hb-stats { height: 100%; }\n.hb-rows { flex: 1; justify-content: space-evenly; }\n.hb-bar i { transition: width .8s ease-out; }\n.hb-hist i { transition: height .8s ease-out; }\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "",
+          "description": "02 LLM : métriques de llama-server (job llm, lu toutes les secondes). Business Text.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(increase(llamacpp:tokens_predicted_total[1m])) / sum(increase(llamacpp:tokens_predicted_seconds_total[1m])) > 0",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(increase(llamacpp:prompt_tokens_total[1m])) / sum(increase(llamacpp:prompt_seconds_total[1m])) > 0",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(llamacpp:requests_processing)",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(llamacpp:requests_deferred)",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(increase(llamacpp:tokens_predicted_total[1h]))",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max(llamacpp:n_tokens_max)",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(llamacpp:tokens_predicted_total[$__rate_interval]))",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max(up{job=\"llm\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "H",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "timeFrom": "15m",
+                "maxDataPoints": 45,
+                "hideTimeOverride": true
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "const E = context.element;\nconst S = (context.panelData && context.panelData.series) || [];\nconst C = { ok: '#5bd17a', warn: '#f0c419', crit: '#ff5d5d', line: '#1d232c', dim: '#7c8794', mute: '#4d5763', ink: '#d7dde5', llm: '#e0567d', panel: '#0e1116' };\nconst HC = { 'nas': '#2dbfa0', 'lab-1': '#9b7bf0', 'lab-studio': '#3d8bfd', 'lab-forge': '#f08a24' };\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst arr = a => !a ? [] : Array.isArray(a) ? a : (a.toArray ? a.toArray() : Array.from(a));\nconst num = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? null : Number(x);\nconst pts = ref => { const out = []; for (const f of S) { if (f.refId !== ref) continue; for (const fl of f.fields || []) { if (fl.type !== 'number') continue; const a = arr(fl.values); out.push({ l: fl.labels || {}, v: num(a[a.length - 1]), all: a.map(num) }); } } return out; };\nconst val = (ref, m) => { const p = pts(ref).find(x => !m || Object.keys(m).every(k => x.l[k] === m[k])); return p ? p.v : null; };\nconst fmt = (v, d) => v === null ? '—' : Number(v).toFixed(d || 0);\nconst lvl = (v, w, c) => v === null ? C.dim : v >= c ? C.crit : v >= w ? C.warn : C.ok;\nconst row = (l, v, u, p, col) => '<div class=\"hb-row\"><div class=\"hb-t\"><span>' + esc(l) + '</span><span style=\"color:' + col + '\">' + v + esc(u) + '</span></div><div class=\"hb-bar\"><i style=\"width:' + (p === null ? 0 : Math.max(0, Math.min(100, p))) + '%;background:' + col + '\"></i></div></div>';\nconst head = (n, col, title, sub, k) => '<div class=\"hb-h\"><span class=\"hb-n\" style=\"background:' + col + '\">' + n + '</span><b>' + esc(title) + '</b>' + (sub ? '· ' + esc(sub) : '') + (k ? '<span class=\"hb-k\">' + esc(k) + '</span>' : '') + '</div>';\n// Pendant un rafraîchissement, le plugin rappelle ce script avec des données vides : on garde l'affichage précédent.\nconst ST = context.panelData && context.panelData.state;\nif (ST === 'Loading' || ST === 'NotStarted') return;\n// À chaque rafraîchissement, le plugin rappelle d'abord le script avec l'ancien jeu de données, dont Grafana a déjà vidé les valeurs :\n// une trame annonce des lignes mais ses champs n'ont plus rien. On garde l'affichage précédent, le second appel apporte les nouvelles données.\nif (this && this.lastSeries === S) return;\nif (S.some(f => (f.length || 0) > 0 && (f.fields || []).some(fl => fl.type === 'number' && arr(fl.values).length === 0))) return;\nif (this) this.lastSeries = S;\n// Met à jour le DOM existant nœud par nœud : pas de clignotement, et les animations SVG continuent.\nconst morph = (a, b) => {\n  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }\n  if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }\n  if (a.nodeType !== 1) return;\n  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);\n  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);\n  const ac = Array.from(a.childNodes), bc = Array.from(b.childNodes);\n  bc.forEach((n, i) => { if (i < ac.length) morph(ac[i], n); else a.appendChild(n.cloneNode(true)); });\n  for (let i = bc.length; i < ac.length; i++) ac[i].remove();\n};\nconst render = html => {\n  const tpl = document.createElement('template'); tpl.innerHTML = html.trim();\n  const nw = tpl.content.firstElementChild, cur = E.firstElementChild;\n  if (cur && E.childElementCount === 1) morph(cur, nw); else E.replaceChildren(nw);\n};\nconst reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n\nconst upv = val('H');\nconst gen = val('A'), pr = val('B'), busy = val('C'), wait = val('D'), tok1h = val('E'), ctx = val('F');\nconst hist = (pts('G')[0] || { all: [] }).all.map(v => v === null ? 0 : v);\nconst mx = Math.max(10, ...hist);\nlet body;\nif (upv !== 1) {\n  body = '<div class=\"hb-off\"><b>llama-server arrêté</b><span>démarré au besoin (décision 006)</span></div>';\n} else {\n  body = '<div style=\"display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap\">'\n    + '<div class=\"hb-big\">' + (gen === null ? '<span style=\"color:' + C.dim + ';font-size:36px\">idle</span>' : fmt(gen, 1) + '<small> tok/s</small>') + '</div>'\n    + '<div style=\"text-align:right;color:' + C.dim + ';font-size:12px\">prompt <b style=\"color:' + C.ink + '\">' + (pr === null ? '—' : fmt(pr) + ' tok/s') + '</b><br>modèle <span style=\"color:' + C.mute + '\">non exposé par /metrics</span></div></div>'\n    + '<div class=\"hb-hist\" title=\"débit de génération, 15 dernières minutes\">' + hist.map(v => '<i style=\"height:' + Math.max(2, v / mx * 100) + '%\"></i>').join('') + '</div>'\n    + '<div class=\"hb-kv\"><div><div class=\"hb-l\">en cours</div><div class=\"hb-v\">' + fmt(busy) + '</div></div>'\n    + '<div><div class=\"hb-l\">en attente</div><div class=\"hb-v\" style=\"color:' + (wait > 0 ? C.warn : C.ink) + '\">' + fmt(wait) + '</div></div>'\n    + '<div><div class=\"hb-l\">tokens 1h</div><div class=\"hb-v\">' + (tok1h === null ? '—' : tok1h >= 1000 ? fmt(tok1h / 1000, 1) + 'k' : fmt(tok1h)) + '</div></div>'\n    + '<div><div class=\"hb-l\">ctx max vu</div><div class=\"hb-v\">' + fmt(ctx) + '</div></div></div>';\n}\nrender('<div class=\"hb-root\">' + head('02', C.llm, 'LLM', 'llama.cpp sur lab-forge', 'scrape 1s') + body\n  + '<div class=\"hb-foot\">vitesse = tokens générés / temps de génération, sur 1 min · histogramme : débit moyen, 15 min</div></div>');\n",
+                "content": "<div class=\"hb-root\"></div>",
+                "defaultContent": "<div class=\"hb-root\"></div>",
+                "contentPartials": [],
+                "editor": {
+                  "format": "auto",
+                  "language": "html"
+                },
+                "editors": [
+                  "styles",
+                  "afterRender"
+                ],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "data",
+                "status": "",
+                "styles": "height: 100%;\noverflow: hidden !important;\nfont-family: \"JetBrains Mono\", \"DejaVu Sans Mono\", Consolas, ui-monospace, monospace;\n.hb-root { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 8px; background: #0e1116; border: 1px solid #1d232c; padding: 10px 12px; color: #d7dde5; font-size: 13px; line-height: 1.45; overflow: hidden; }\n.hb-root * { box-sizing: border-box; min-width: 0; }\n.hb-h { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7c8794; white-space: nowrap; overflow: hidden; }\n.hb-n { font-size: 11px; font-weight: 700; padding: 1px 6px; color: #07090c; }\n.hb-h b { color: #d7dde5; }\n.hb-h .hb-k { margin-left: auto; font-size: 11px; color: #4d5763; }\n.hb-foot { margin-top: auto; font-size: 11px; color: #4d5763; }\n.hb-stats { display: grid; grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); gap: 8px; height: 100%; }\n.hb-st { background: #0e1116; border: 1px solid #1d232c; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }\n.hb-st .hb-l { font-size: 11px; color: #7c8794; }\n.hb-st .hb-v { font-size: 26px; font-weight: 700; line-height: 1.1; }\n.hb-st .hb-v small { font-size: 13px; color: #7c8794; font-weight: 400; }\n.hb-dots { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }\n.hb-dot { display: flex; align-items: center; gap: 6px; font-size: 13px; }\n.hb-dot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }\n.hb-rows { display: flex; flex-direction: column; gap: 7px; }\n.hb-row .hb-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }\n.hb-row .hb-t span:last-child { white-space: nowrap; }\n.hb-bar { height: 3px; background: #1d232c; margin-top: 3px; }\n.hb-bar i { display: block; height: 100%; }\n.hb-kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }\n.hb-kv div { border: 1px solid #1d232c; padding: 5px 8px; }\n.hb-kv .hb-l { font-size: 11px; color: #7c8794; }\n.hb-kv .hb-v { font-size: 18px; font-weight: 700; }\n.hb-big { font-size: 56px; font-weight: 700; line-height: 1; color: #e0567d; }\n.hb-big small { font-size: 14px; color: #7c8794; font-weight: 400; }\n.hb-hist { display: flex; align-items: flex-end; gap: 3px; flex: 1; min-height: 50px; }\n.hb-hist i { flex: 1; background: #e0567d; opacity: .85; display: block; }\n.hb-topo { position: relative; flex: 1; min-height: 200px; }\n.hb-topo svg { position: absolute; inset: 0; width: 100%; height: 100%; }\n.hb-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #4d5763; border: 1px dashed #2a323d; }\n.hb-off b { font-size: 28px; color: #7c8794; }\n.hb-log { font-size: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; }\n.hb-log .hb-tag { color: #07090c; padding: 0 5px; font-size: 11px; }\n.hb-log .hb-r { color: #4d5763; text-align: right; }\n.hb-ph { border: 1px dashed #2a323d; padding: 3px 8px; color: #4d5763; font-size: 12px; }\n.hb-ph b { color: #7c8794; font-weight: 400; }\n& > .dt-row { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 0; margin: 0; border: 0; }\n& > .dt-row > div { flex: 1 1 auto; min-height: 0; }\n.hb-stats { height: 100%; }\n.hb-rows { flex: 1; justify-content: space-evenly; }\n.hb-bar i { transition: width .8s ease-out; }\n.hb-hist i { transition: height .8s ease-out; }\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-4": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "",
+          "description": "03 lab-forge : GPU, CPU et RAM. Business Text.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_temperature_gpu{instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * nvidia_smi_utilization_gpu_ratio{instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_power_draw_watts{instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_enforced_power_limit_watts{instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_memory_used_bytes{instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_memory_total_bytes{instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * nvidia_smi_fan_speed_ratio{instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=\"lab-forge\"}[1m])))",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "H",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - node_memory_MemAvailable_bytes{instance=\"lab-forge\"} / node_memory_MemTotal_bytes{instance=\"lab-forge\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "I",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "up{job=\"node\",instance=\"lab-forge\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "J",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (instance) (node_hwmon_temp_celsius{instance=\"lab-forge\"} * on (instance, chip) group_left (chip_name) node_hwmon_chip_names{chip_name=~\"k10temp|cpu_thermal\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "K",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (instance) (node_hwmon_temp_celsius{instance=\"lab-forge\"} * on (instance, chip) group_left (chip_name) node_hwmon_chip_names{chip_name=~\"nvme\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "L",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "const E = context.element;\nconst S = (context.panelData && context.panelData.series) || [];\nconst C = { ok: '#5bd17a', warn: '#f0c419', crit: '#ff5d5d', line: '#1d232c', dim: '#7c8794', mute: '#4d5763', ink: '#d7dde5', llm: '#e0567d', panel: '#0e1116' };\nconst HC = { 'nas': '#2dbfa0', 'lab-1': '#9b7bf0', 'lab-studio': '#3d8bfd', 'lab-forge': '#f08a24' };\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst arr = a => !a ? [] : Array.isArray(a) ? a : (a.toArray ? a.toArray() : Array.from(a));\nconst num = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? null : Number(x);\nconst pts = ref => { const out = []; for (const f of S) { if (f.refId !== ref) continue; for (const fl of f.fields || []) { if (fl.type !== 'number') continue; const a = arr(fl.values); out.push({ l: fl.labels || {}, v: num(a[a.length - 1]), all: a.map(num) }); } } return out; };\nconst val = (ref, m) => { const p = pts(ref).find(x => !m || Object.keys(m).every(k => x.l[k] === m[k])); return p ? p.v : null; };\nconst fmt = (v, d) => v === null ? '—' : Number(v).toFixed(d || 0);\nconst lvl = (v, w, c) => v === null ? C.dim : v >= c ? C.crit : v >= w ? C.warn : C.ok;\nconst row = (l, v, u, p, col) => '<div class=\"hb-row\"><div class=\"hb-t\"><span>' + esc(l) + '</span><span style=\"color:' + col + '\">' + v + esc(u) + '</span></div><div class=\"hb-bar\"><i style=\"width:' + (p === null ? 0 : Math.max(0, Math.min(100, p))) + '%;background:' + col + '\"></i></div></div>';\nconst head = (n, col, title, sub, k) => '<div class=\"hb-h\"><span class=\"hb-n\" style=\"background:' + col + '\">' + n + '</span><b>' + esc(title) + '</b>' + (sub ? '· ' + esc(sub) : '') + (k ? '<span class=\"hb-k\">' + esc(k) + '</span>' : '') + '</div>';\n// Pendant un rafraîchissement, le plugin rappelle ce script avec des données vides : on garde l'affichage précédent.\nconst ST = context.panelData && context.panelData.state;\nif (ST === 'Loading' || ST === 'NotStarted') return;\n// À chaque rafraîchissement, le plugin rappelle d'abord le script avec l'ancien jeu de données, dont Grafana a déjà vidé les valeurs :\n// une trame annonce des lignes mais ses champs n'ont plus rien. On garde l'affichage précédent, le second appel apporte les nouvelles données.\nif (this && this.lastSeries === S) return;\nif (S.some(f => (f.length || 0) > 0 && (f.fields || []).some(fl => fl.type === 'number' && arr(fl.values).length === 0))) return;\nif (this) this.lastSeries = S;\n// Met à jour le DOM existant nœud par nœud : pas de clignotement, et les animations SVG continuent.\nconst morph = (a, b) => {\n  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }\n  if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }\n  if (a.nodeType !== 1) return;\n  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);\n  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);\n  const ac = Array.from(a.childNodes), bc = Array.from(b.childNodes);\n  bc.forEach((n, i) => { if (i < ac.length) morph(ac[i], n); else a.appendChild(n.cloneNode(true)); });\n  for (let i = bc.length; i < ac.length; i++) ac[i].remove();\n};\nconst render = html => {\n  const tpl = document.createElement('template'); tpl.innerHTML = html.trim();\n  const nw = tpl.content.firstElementChild, cur = E.firstElementChild;\n  if (cur && E.childElementCount === 1) morph(cur, nw); else E.replaceChildren(nw);\n};\nconst reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n\nconst HOST = 'lab-forge';\nconst col = HC[HOST];\nconst up = val('J');\nlet body;\nif (up !== 1) {\n  body = '<div class=\"hb-off\"><b>OFF</b><span>' + HOST + ' ne répond pas à Prometheus</span></div>';\n} else {\n  const t = val('A'), u = val('B'), p = val('C'), pl = val('D'), mu = val('E'), mt = val('F'), fan = val('G'), c = val('H'), r = val('I'), ct = val('K'), nv = val('L');\n  const gb = b => b === null ? null : b / 1073741824;\n  const vp = (mu !== null && mt) ? mu / mt * 100 : null;\n  body = '<div class=\"hb-rows\">'\n    + row('gpu temp', fmt(t), ' °C', t, lvl(t, 75, 83))\n    + row('gpu util', fmt(u), ' %', u, col)\n    + row('gpu power', fmt(p), pl ? ' / ' + fmt(pl) + ' W' : ' W', pl ? p / pl * 100 : null, col)\n    + row('vram', fmt(gb(mu), 1), mt ? ' / ' + fmt(gb(mt), 0) + ' Go' : ' Go', vp, lvl(vp, 90, 98))\n    + row('fan gpu', fmt(fan), fan === null ? '' : ' %', fan, C.dim)\n    + row('cpu', fmt(c), ' %', c, C.ok)\n    + row('ram', fmt(r), ' %', r, lvl(r, 80, 92))\n    + row('temp cpu · nvme', fmt(ct) + ' · ' + fmt(nv), ' °C', ct, lvl(ct, 80, 90))\n    + '</div>';\n}\nrender('<div class=\"hb-root\">' + head('03', col, 'LAB-FORGE', 'rtx 4090', '') + body + '<div class=\"hb-foot\">nvidia_gpu_exporter + node_exporter</div></div>');\n",
+                "content": "<div class=\"hb-root\"></div>",
+                "defaultContent": "<div class=\"hb-root\"></div>",
+                "contentPartials": [],
+                "editor": {
+                  "format": "auto",
+                  "language": "html"
+                },
+                "editors": [
+                  "styles",
+                  "afterRender"
+                ],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "data",
+                "status": "",
+                "styles": "height: 100%;\noverflow: hidden !important;\nfont-family: \"JetBrains Mono\", \"DejaVu Sans Mono\", Consolas, ui-monospace, monospace;\n.hb-root { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 8px; background: #0e1116; border: 1px solid #1d232c; padding: 10px 12px; color: #d7dde5; font-size: 13px; line-height: 1.45; overflow: hidden; }\n.hb-root * { box-sizing: border-box; min-width: 0; }\n.hb-h { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7c8794; white-space: nowrap; overflow: hidden; }\n.hb-n { font-size: 11px; font-weight: 700; padding: 1px 6px; color: #07090c; }\n.hb-h b { color: #d7dde5; }\n.hb-h .hb-k { margin-left: auto; font-size: 11px; color: #4d5763; }\n.hb-foot { margin-top: auto; font-size: 11px; color: #4d5763; }\n.hb-stats { display: grid; grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); gap: 8px; height: 100%; }\n.hb-st { background: #0e1116; border: 1px solid #1d232c; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }\n.hb-st .hb-l { font-size: 11px; color: #7c8794; }\n.hb-st .hb-v { font-size: 26px; font-weight: 700; line-height: 1.1; }\n.hb-st .hb-v small { font-size: 13px; color: #7c8794; font-weight: 400; }\n.hb-dots { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }\n.hb-dot { display: flex; align-items: center; gap: 6px; font-size: 13px; }\n.hb-dot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }\n.hb-rows { display: flex; flex-direction: column; gap: 7px; }\n.hb-row .hb-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }\n.hb-row .hb-t span:last-child { white-space: nowrap; }\n.hb-bar { height: 3px; background: #1d232c; margin-top: 3px; }\n.hb-bar i { display: block; height: 100%; }\n.hb-kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }\n.hb-kv div { border: 1px solid #1d232c; padding: 5px 8px; }\n.hb-kv .hb-l { font-size: 11px; color: #7c8794; }\n.hb-kv .hb-v { font-size: 18px; font-weight: 700; }\n.hb-big { font-size: 56px; font-weight: 700; line-height: 1; color: #e0567d; }\n.hb-big small { font-size: 14px; color: #7c8794; font-weight: 400; }\n.hb-hist { display: flex; align-items: flex-end; gap: 3px; flex: 1; min-height: 50px; }\n.hb-hist i { flex: 1; background: #e0567d; opacity: .85; display: block; }\n.hb-topo { position: relative; flex: 1; min-height: 200px; }\n.hb-topo svg { position: absolute; inset: 0; width: 100%; height: 100%; }\n.hb-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #4d5763; border: 1px dashed #2a323d; }\n.hb-off b { font-size: 28px; color: #7c8794; }\n.hb-log { font-size: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; }\n.hb-log .hb-tag { color: #07090c; padding: 0 5px; font-size: 11px; }\n.hb-log .hb-r { color: #4d5763; text-align: right; }\n.hb-ph { border: 1px dashed #2a323d; padding: 3px 8px; color: #4d5763; font-size: 12px; }\n.hb-ph b { color: #7c8794; font-weight: 400; }\n& > .dt-row { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 0; margin: 0; border: 0; }\n& > .dt-row > div { flex: 1 1 auto; min-height: 0; }\n.hb-stats { height: 100%; }\n.hb-rows { flex: 1; justify-content: space-evenly; }\n.hb-bar i { transition: width .8s ease-out; }\n.hb-hist i { transition: height .8s ease-out; }\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-5": {
+        "kind": "Panel",
+        "spec": {
+          "id": 5,
+          "title": "",
+          "description": "04 lab-studio : GPU, CPU et RAM. Business Text.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_temperature_gpu{instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * nvidia_smi_utilization_gpu_ratio{instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_power_draw_watts{instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_enforced_power_limit_watts{instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_memory_used_bytes{instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_memory_total_bytes{instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * nvidia_smi_fan_speed_ratio{instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=\"lab-studio\"}[1m])))",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "H",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - node_memory_MemAvailable_bytes{instance=\"lab-studio\"} / node_memory_MemTotal_bytes{instance=\"lab-studio\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "I",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "up{job=\"node\",instance=\"lab-studio\"}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "J",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (instance) (node_hwmon_temp_celsius{instance=\"lab-studio\"} * on (instance, chip) group_left (chip_name) node_hwmon_chip_names{chip_name=~\"k10temp|cpu_thermal\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "K",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (instance) (node_hwmon_temp_celsius{instance=\"lab-studio\"} * on (instance, chip) group_left (chip_name) node_hwmon_chip_names{chip_name=~\"nvme\"})",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "L",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "const E = context.element;\nconst S = (context.panelData && context.panelData.series) || [];\nconst C = { ok: '#5bd17a', warn: '#f0c419', crit: '#ff5d5d', line: '#1d232c', dim: '#7c8794', mute: '#4d5763', ink: '#d7dde5', llm: '#e0567d', panel: '#0e1116' };\nconst HC = { 'nas': '#2dbfa0', 'lab-1': '#9b7bf0', 'lab-studio': '#3d8bfd', 'lab-forge': '#f08a24' };\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst arr = a => !a ? [] : Array.isArray(a) ? a : (a.toArray ? a.toArray() : Array.from(a));\nconst num = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? null : Number(x);\nconst pts = ref => { const out = []; for (const f of S) { if (f.refId !== ref) continue; for (const fl of f.fields || []) { if (fl.type !== 'number') continue; const a = arr(fl.values); out.push({ l: fl.labels || {}, v: num(a[a.length - 1]), all: a.map(num) }); } } return out; };\nconst val = (ref, m) => { const p = pts(ref).find(x => !m || Object.keys(m).every(k => x.l[k] === m[k])); return p ? p.v : null; };\nconst fmt = (v, d) => v === null ? '—' : Number(v).toFixed(d || 0);\nconst lvl = (v, w, c) => v === null ? C.dim : v >= c ? C.crit : v >= w ? C.warn : C.ok;\nconst row = (l, v, u, p, col) => '<div class=\"hb-row\"><div class=\"hb-t\"><span>' + esc(l) + '</span><span style=\"color:' + col + '\">' + v + esc(u) + '</span></div><div class=\"hb-bar\"><i style=\"width:' + (p === null ? 0 : Math.max(0, Math.min(100, p))) + '%;background:' + col + '\"></i></div></div>';\nconst head = (n, col, title, sub, k) => '<div class=\"hb-h\"><span class=\"hb-n\" style=\"background:' + col + '\">' + n + '</span><b>' + esc(title) + '</b>' + (sub ? '· ' + esc(sub) : '') + (k ? '<span class=\"hb-k\">' + esc(k) + '</span>' : '') + '</div>';\n// Pendant un rafraîchissement, le plugin rappelle ce script avec des données vides : on garde l'affichage précédent.\nconst ST = context.panelData && context.panelData.state;\nif (ST === 'Loading' || ST === 'NotStarted') return;\n// À chaque rafraîchissement, le plugin rappelle d'abord le script avec l'ancien jeu de données, dont Grafana a déjà vidé les valeurs :\n// une trame annonce des lignes mais ses champs n'ont plus rien. On garde l'affichage précédent, le second appel apporte les nouvelles données.\nif (this && this.lastSeries === S) return;\nif (S.some(f => (f.length || 0) > 0 && (f.fields || []).some(fl => fl.type === 'number' && arr(fl.values).length === 0))) return;\nif (this) this.lastSeries = S;\n// Met à jour le DOM existant nœud par nœud : pas de clignotement, et les animations SVG continuent.\nconst morph = (a, b) => {\n  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }\n  if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }\n  if (a.nodeType !== 1) return;\n  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);\n  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);\n  const ac = Array.from(a.childNodes), bc = Array.from(b.childNodes);\n  bc.forEach((n, i) => { if (i < ac.length) morph(ac[i], n); else a.appendChild(n.cloneNode(true)); });\n  for (let i = bc.length; i < ac.length; i++) ac[i].remove();\n};\nconst render = html => {\n  const tpl = document.createElement('template'); tpl.innerHTML = html.trim();\n  const nw = tpl.content.firstElementChild, cur = E.firstElementChild;\n  if (cur && E.childElementCount === 1) morph(cur, nw); else E.replaceChildren(nw);\n};\nconst reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n\nconst HOST = 'lab-studio';\nconst col = HC[HOST];\nconst up = val('J');\nlet body;\nif (up !== 1) {\n  body = '<div class=\"hb-off\"><b>OFF</b><span>' + HOST + ' ne répond pas à Prometheus</span></div>';\n} else {\n  const t = val('A'), u = val('B'), p = val('C'), pl = val('D'), mu = val('E'), mt = val('F'), fan = val('G'), c = val('H'), r = val('I'), ct = val('K'), nv = val('L');\n  const gb = b => b === null ? null : b / 1073741824;\n  const vp = (mu !== null && mt) ? mu / mt * 100 : null;\n  body = '<div class=\"hb-rows\">'\n    + row('gpu temp', fmt(t), ' °C', t, lvl(t, 75, 83))\n    + row('gpu util', fmt(u), ' %', u, col)\n    + row('gpu power', fmt(p), pl ? ' / ' + fmt(pl) + ' W' : ' W', pl ? p / pl * 100 : null, col)\n    + row('vram', fmt(gb(mu), 1), mt ? ' / ' + fmt(gb(mt), 0) + ' Go' : ' Go', vp, lvl(vp, 90, 98))\n    + row('fan gpu', fmt(fan), fan === null ? '' : ' %', fan, C.dim)\n    + row('cpu', fmt(c), ' %', c, C.ok)\n    + row('ram', fmt(r), ' %', r, lvl(r, 80, 92))\n    + row('temp cpu · nvme', fmt(ct) + ' · ' + fmt(nv), ' °C', ct, lvl(ct, 80, 90))\n    + '</div>';\n}\nrender('<div class=\"hb-root\">' + head('04', col, 'LAB-STUDIO', 'rtx 2060', '') + body + '<div class=\"hb-foot\">ollama : pas de /metrics, donc pas de tokens/s</div></div>');\n",
+                "content": "<div class=\"hb-root\"></div>",
+                "defaultContent": "<div class=\"hb-root\"></div>",
+                "contentPartials": [],
+                "editor": {
+                  "format": "auto",
+                  "language": "html"
+                },
+                "editors": [
+                  "styles",
+                  "afterRender"
+                ],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "data",
+                "status": "",
+                "styles": "height: 100%;\noverflow: hidden !important;\nfont-family: \"JetBrains Mono\", \"DejaVu Sans Mono\", Consolas, ui-monospace, monospace;\n.hb-root { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 8px; background: #0e1116; border: 1px solid #1d232c; padding: 10px 12px; color: #d7dde5; font-size: 13px; line-height: 1.45; overflow: hidden; }\n.hb-root * { box-sizing: border-box; min-width: 0; }\n.hb-h { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7c8794; white-space: nowrap; overflow: hidden; }\n.hb-n { font-size: 11px; font-weight: 700; padding: 1px 6px; color: #07090c; }\n.hb-h b { color: #d7dde5; }\n.hb-h .hb-k { margin-left: auto; font-size: 11px; color: #4d5763; }\n.hb-foot { margin-top: auto; font-size: 11px; color: #4d5763; }\n.hb-stats { display: grid; grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); gap: 8px; height: 100%; }\n.hb-st { background: #0e1116; border: 1px solid #1d232c; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }\n.hb-st .hb-l { font-size: 11px; color: #7c8794; }\n.hb-st .hb-v { font-size: 26px; font-weight: 700; line-height: 1.1; }\n.hb-st .hb-v small { font-size: 13px; color: #7c8794; font-weight: 400; }\n.hb-dots { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }\n.hb-dot { display: flex; align-items: center; gap: 6px; font-size: 13px; }\n.hb-dot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }\n.hb-rows { display: flex; flex-direction: column; gap: 7px; }\n.hb-row .hb-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }\n.hb-row .hb-t span:last-child { white-space: nowrap; }\n.hb-bar { height: 3px; background: #1d232c; margin-top: 3px; }\n.hb-bar i { display: block; height: 100%; }\n.hb-kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }\n.hb-kv div { border: 1px solid #1d232c; padding: 5px 8px; }\n.hb-kv .hb-l { font-size: 11px; color: #7c8794; }\n.hb-kv .hb-v { font-size: 18px; font-weight: 700; }\n.hb-big { font-size: 56px; font-weight: 700; line-height: 1; color: #e0567d; }\n.hb-big small { font-size: 14px; color: #7c8794; font-weight: 400; }\n.hb-hist { display: flex; align-items: flex-end; gap: 3px; flex: 1; min-height: 50px; }\n.hb-hist i { flex: 1; background: #e0567d; opacity: .85; display: block; }\n.hb-topo { position: relative; flex: 1; min-height: 200px; }\n.hb-topo svg { position: absolute; inset: 0; width: 100%; height: 100%; }\n.hb-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #4d5763; border: 1px dashed #2a323d; }\n.hb-off b { font-size: 28px; color: #7c8794; }\n.hb-log { font-size: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; }\n.hb-log .hb-tag { color: #07090c; padding: 0 5px; font-size: 11px; }\n.hb-log .hb-r { color: #4d5763; text-align: right; }\n.hb-ph { border: 1px dashed #2a323d; padding: 3px 8px; color: #4d5763; font-size: 12px; }\n.hb-ph b { color: #7c8794; font-weight: 400; }\n& > .dt-row { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 0; margin: 0; border: 0; }\n& > .dt-row > div { flex: 1 1 auto; min-height: 0; }\n.hb-stats { height: 100%; }\n.hb-rows { flex: 1; justify-content: space-evenly; }\n.hb-bar i { transition: width .8s ease-out; }\n.hb-hist i { transition: height .8s ease-out; }\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-6": {
+        "kind": "Panel",
+        "spec": {
+          "id": 6,
+          "title": "05 · THERMALS",
+          "description": "Température des GPU et des CPU (k10temp sur les tours, cpu_thermal sur les Pi).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "nvidia_smi_temperature_gpu",
+                        "legendFormat": "gpu {{instance}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (instance) (node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names{chip_name=~\"k10temp|cpu_thermal\"})",
+                        "legendFormat": "cpu {{instance}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.1",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "last"
+                  ],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc",
+                  "hideZeros": false
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 2,
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "showPoints": "never",
+                    "spanNulls": false,
+                    "axisBorderShow": false,
+                    "axisPlacement": "auto",
+                    "lineInterpolation": "smooth",
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "unit": "celsius",
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".*lab-forge.*"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "#f08a24"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".*lab-studio.*"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "#3d8bfd"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".*nas.*"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "#2dbfa0"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".*lab-1.*"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "#9b7bf0"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-7": {
+        "kind": "Panel",
+        "spec": {
+          "id": 7,
+          "title": "06 · SYSTEM",
+          "description": "CPU et RAM utilisés par machine.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[1m])))",
+                        "legendFormat": "{{instance}} cpu",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+                        "legendFormat": "{{instance}} ram",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.3.1",
+            "spec": {
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "namePlacement": "left",
+                "showUnfilled": true,
+                "valueMode": "color",
+                "sizing": "manual",
+                "minVizHeight": 10,
+                "maxVizHeight": 16,
+                "minVizWidth": 8,
+                "textMode": "auto",
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "min": 0,
+                  "max": 100,
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#5bd17a"
+                      },
+                      {
+                        "value": 80,
+                        "color": "#f0c419"
+                      },
+                      {
+                        "value": 92,
+                        "color": "#ff5d5d"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-8": {
+        "kind": "Panel",
+        "spec": {
+          "id": 8,
+          "title": "07 · STORAGE",
+          "description": "Remplissage des systèmes de fichiers / et /srv, et de la base de Prometheus par rapport à son plafond de 20 Go.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=~\"/|/srv\"} / node_filesystem_size_bytes{mountpoint=~\"/|/srv\"})",
+                        "legendFormat": "{{instance}} {{mountpoint}}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * (prometheus_tsdb_storage_blocks_bytes + prometheus_tsdb_wal_storage_size_bytes) / 20e9",
+                        "legendFormat": "prometheus tsdb / 20 Go",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.3.1",
+            "spec": {
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "namePlacement": "left",
+                "showUnfilled": true,
+                "valueMode": "color",
+                "sizing": "manual",
+                "minVizHeight": 10,
+                "maxVizHeight": 16,
+                "minVizWidth": 8,
+                "textMode": "auto",
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "min": 0,
+                  "max": 100,
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#5bd17a"
+                      },
+                      {
+                        "value": 80,
+                        "color": "#f0c419"
+                      },
+                      {
+                        "value": 90,
+                        "color": "#ff5d5d"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-9": {
+        "kind": "Panel",
+        "spec": {
+          "id": 9,
+          "title": "",
+          "description": "08 Second brain : lectures les plus lentes de Prometheus, et sources encore absentes. Business Text.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "scrape_duration_seconds",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "const E = context.element;\nconst S = (context.panelData && context.panelData.series) || [];\nconst C = { ok: '#5bd17a', warn: '#f0c419', crit: '#ff5d5d', line: '#1d232c', dim: '#7c8794', mute: '#4d5763', ink: '#d7dde5', llm: '#e0567d', panel: '#0e1116' };\nconst HC = { 'nas': '#2dbfa0', 'lab-1': '#9b7bf0', 'lab-studio': '#3d8bfd', 'lab-forge': '#f08a24' };\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst arr = a => !a ? [] : Array.isArray(a) ? a : (a.toArray ? a.toArray() : Array.from(a));\nconst num = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? null : Number(x);\nconst pts = ref => { const out = []; for (const f of S) { if (f.refId !== ref) continue; for (const fl of f.fields || []) { if (fl.type !== 'number') continue; const a = arr(fl.values); out.push({ l: fl.labels || {}, v: num(a[a.length - 1]), all: a.map(num) }); } } return out; };\nconst val = (ref, m) => { const p = pts(ref).find(x => !m || Object.keys(m).every(k => x.l[k] === m[k])); return p ? p.v : null; };\nconst fmt = (v, d) => v === null ? '—' : Number(v).toFixed(d || 0);\nconst lvl = (v, w, c) => v === null ? C.dim : v >= c ? C.crit : v >= w ? C.warn : C.ok;\nconst row = (l, v, u, p, col) => '<div class=\"hb-row\"><div class=\"hb-t\"><span>' + esc(l) + '</span><span style=\"color:' + col + '\">' + v + esc(u) + '</span></div><div class=\"hb-bar\"><i style=\"width:' + (p === null ? 0 : Math.max(0, Math.min(100, p))) + '%;background:' + col + '\"></i></div></div>';\nconst head = (n, col, title, sub, k) => '<div class=\"hb-h\"><span class=\"hb-n\" style=\"background:' + col + '\">' + n + '</span><b>' + esc(title) + '</b>' + (sub ? '· ' + esc(sub) : '') + (k ? '<span class=\"hb-k\">' + esc(k) + '</span>' : '') + '</div>';\n// Pendant un rafraîchissement, le plugin rappelle ce script avec des données vides : on garde l'affichage précédent.\nconst ST = context.panelData && context.panelData.state;\nif (ST === 'Loading' || ST === 'NotStarted') return;\n// À chaque rafraîchissement, le plugin rappelle d'abord le script avec l'ancien jeu de données, dont Grafana a déjà vidé les valeurs :\n// une trame annonce des lignes mais ses champs n'ont plus rien. On garde l'affichage précédent, le second appel apporte les nouvelles données.\nif (this && this.lastSeries === S) return;\nif (S.some(f => (f.length || 0) > 0 && (f.fields || []).some(fl => fl.type === 'number' && arr(fl.values).length === 0))) return;\nif (this) this.lastSeries = S;\n// Met à jour le DOM existant nœud par nœud : pas de clignotement, et les animations SVG continuent.\nconst morph = (a, b) => {\n  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }\n  if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }\n  if (a.nodeType !== 1) return;\n  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);\n  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);\n  const ac = Array.from(a.childNodes), bc = Array.from(b.childNodes);\n  bc.forEach((n, i) => { if (i < ac.length) morph(ac[i], n); else a.appendChild(n.cloneNode(true)); });\n  for (let i = bc.length; i < ac.length; i++) ac[i].remove();\n};\nconst render = html => {\n  const tpl = document.createElement('template'); tpl.innerHTML = html.trim();\n  const nw = tpl.content.firstElementChild, cur = E.firstElementChild;\n  if (cur && E.childElementCount === 1) morph(cur, nw); else E.replaceChildren(nw);\n};\nconst reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n\nconst JC = { node: C.ok, gpu: '#3d8bfd', llm: C.llm, prometheus: HC['nas'] };\nconst sc = pts('A').filter(p => p.v !== null).sort((a, b) => b.v - a.v).slice(0, 5);\nconst log = sc.map(p => '<span class=\"hb-tag\" style=\"background:' + (JC[p.l.job] || C.dim) + '\">scrape</span><span>' + esc((p.l.job || '?') + ' · ' + (p.l.instance || '?')) + '</span><span class=\"hb-r\">' + fmt(p.v * 1000, 1) + ' ms</span>').join('');\nconst todo = [['wiki / second brain', 'aucun service'], ['modèles chargés', 'pas dans /metrics'], ['ollama', 'pas de /metrics'], ['notes récentes', 'aucune source']];\nrender('<div class=\"hb-root\">' + head('08', C.dim, 'SECOND-BRAIN', 'mémoire', 'à brancher')\n  + '<div style=\"font-size:11px;color:' + C.dim + '\">lectures les plus lentes</div><div class=\"hb-log\">' + log + '</div>'\n  + '<div class=\"hb-rows\" style=\"gap:4px\">' + todo.map(t => '<div class=\"hb-ph\">' + esc(t[0]) + ' · <b>' + esc(t[1]) + '</b></div>').join('') + '</div></div>');\n",
+                "content": "<div class=\"hb-root\"></div>",
+                "defaultContent": "<div class=\"hb-root\"></div>",
+                "contentPartials": [],
+                "editor": {
+                  "format": "auto",
+                  "language": "html"
+                },
+                "editors": [
+                  "styles",
+                  "afterRender"
+                ],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "data",
+                "status": "",
+                "styles": "height: 100%;\noverflow: hidden !important;\nfont-family: \"JetBrains Mono\", \"DejaVu Sans Mono\", Consolas, ui-monospace, monospace;\n.hb-root { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 8px; background: #0e1116; border: 1px solid #1d232c; padding: 10px 12px; color: #d7dde5; font-size: 13px; line-height: 1.45; overflow: hidden; }\n.hb-root * { box-sizing: border-box; min-width: 0; }\n.hb-h { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7c8794; white-space: nowrap; overflow: hidden; }\n.hb-n { font-size: 11px; font-weight: 700; padding: 1px 6px; color: #07090c; }\n.hb-h b { color: #d7dde5; }\n.hb-h .hb-k { margin-left: auto; font-size: 11px; color: #4d5763; }\n.hb-foot { margin-top: auto; font-size: 11px; color: #4d5763; }\n.hb-stats { display: grid; grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); gap: 8px; height: 100%; }\n.hb-st { background: #0e1116; border: 1px solid #1d232c; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }\n.hb-st .hb-l { font-size: 11px; color: #7c8794; }\n.hb-st .hb-v { font-size: 26px; font-weight: 700; line-height: 1.1; }\n.hb-st .hb-v small { font-size: 13px; color: #7c8794; font-weight: 400; }\n.hb-dots { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }\n.hb-dot { display: flex; align-items: center; gap: 6px; font-size: 13px; }\n.hb-dot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }\n.hb-rows { display: flex; flex-direction: column; gap: 7px; }\n.hb-row .hb-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }\n.hb-row .hb-t span:last-child { white-space: nowrap; }\n.hb-bar { height: 3px; background: #1d232c; margin-top: 3px; }\n.hb-bar i { display: block; height: 100%; }\n.hb-kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }\n.hb-kv div { border: 1px solid #1d232c; padding: 5px 8px; }\n.hb-kv .hb-l { font-size: 11px; color: #7c8794; }\n.hb-kv .hb-v { font-size: 18px; font-weight: 700; }\n.hb-big { font-size: 56px; font-weight: 700; line-height: 1; color: #e0567d; }\n.hb-big small { font-size: 14px; color: #7c8794; font-weight: 400; }\n.hb-hist { display: flex; align-items: flex-end; gap: 3px; flex: 1; min-height: 50px; }\n.hb-hist i { flex: 1; background: #e0567d; opacity: .85; display: block; }\n.hb-topo { position: relative; flex: 1; min-height: 200px; }\n.hb-topo svg { position: absolute; inset: 0; width: 100%; height: 100%; }\n.hb-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #4d5763; border: 1px dashed #2a323d; }\n.hb-off b { font-size: 28px; color: #7c8794; }\n.hb-log { font-size: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 10px; }\n.hb-log .hb-tag { color: #07090c; padding: 0 5px; font-size: 11px; }\n.hb-log .hb-r { color: #4d5763; text-align: right; }\n.hb-ph { border: 1px dashed #2a323d; padding: 3px 8px; color: #4d5763; font-size: 12px; }\n.hb-ph b { color: #7c8794; font-weight: 400; }\n& > .dt-row { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 0; margin: 0; border: 0; }\n& > .dt-row > div { flex: 1 1 auto; min-height: 0; }\n.hb-stats { height: 100%; }\n.hb-rows { flex: 1; justify-content: space-evenly; }\n.hb-bar i { transition: width .8s ease-out; }\n.hb-hist i { transition: height .8s ease-out; }\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "GridLayout",
+      "spec": {
+        "items": [
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 0,
+              "width": 24,
+              "height": 2,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-1"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 2,
+              "width": 14,
+              "height": 11,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-2"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 14,
+              "y": 2,
+              "width": 10,
+              "height": 11,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-3"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 13,
+              "width": 8,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-4"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 8,
+              "y": 13,
+              "width": 8,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-5"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 16,
+              "y": 13,
+              "width": 8,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-6"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 22,
+              "width": 8,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-7"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 8,
+              "y": 22,
+              "width": 8,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-8"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 16,
+              "y": 22,
+              "width": 8,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-9"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "links": [],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "homelab",
+      "brain"
+    ],
+    "timeSettings": {
+      "timezone": "browser",
+      "from": "now-1h",
+      "to": "now",
+      "autoRefresh": "5s",
+      "autoRefreshIntervals": [
+        "5s",
+        "10s",
+        "30s",
+        "1m",
+        "5m"
+      ],
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "title": "Homelab — Brain",
+    "variables": []
+  }
+}

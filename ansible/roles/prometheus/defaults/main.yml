@@ -11,7 +11,9 @@ prometheus_config_dir: /srv/prometheus # Configuration générée par Ansible, m
 prometheus_data_dir: /srv/appdata/prometheus # Base de séries temporelles (TSDB) ; à garder sur le NVMe.
 prometheus_uid: 65534 # Compte « nobody » sous lequel l'image officielle exécute Prometheus.
 prometheus_port: 9090 # Port publié sur l'hôte pour l'interface web et l'API.
-prometheus_scrape_interval: 15s # Fréquence de lecture des cibles ; aussi la finesse des graphiques.
+prometheus_scrape_interval: 5s # Fréquence de lecture des cibles ; aussi la finesse des graphiques. 5s triple le volume stocké par rapport à 15s.
+prometheus_self_scrape_interval: 30s # Fréquence propre au job prometheus : ses propres métriques, près de 1 000 séries, n'ont pas besoin de 5s.
+prometheus_llm_scrape_interval: 1s # Fréquence propre au job llm : les llama-server, dont on suit les tokens/s presque en direct. Quelques dizaines de séries seulement.
 prometheus_retention_time: 90d # Durée de conservation des séries.
 prometheus_retention_size: 20GB # Plafond de la base : les données les plus anciennes sont supprimées au-delà, même avant 90 jours.
 

@@ -7,6 +7,7 @@ global: # Réglages communs à toutes les cibles.
 
 scrape_configs: # Un « job » par type de cible ; il devient le label job de chaque série.
   - job_name: prometheus # Prometheus publie aussi ses propres métriques : séries stockées, durée des lectures…
+    scrape_interval: {{ prometheus_self_scrape_interval }} # Moins fréquent que les machines : ces séries évoluent lentement.
     static_configs: # Liste fixe de cibles.
       - targets: ['localhost:9090'] # Lui-même, depuis l'intérieur du conteneur.
         labels: # Labels ajoutés à toutes les séries de cette cible.
@@ -19,6 +20,10 @@ scrape_configs: # Un « job » par type de cible ; il devient le label job de ch
         labels: # Labels ajoutés à toutes les séries de cette cible.
           instance: {{ machine }} # Par défaut, instance vaudrait « IP:port » ; le nom d'inventaire est plus lisible dans les requêtes.
 {% endfor %}
+    metric_relabel_configs: # Appliqué après la lecture, avant le stockage.
+      - source_labels: [__name__] # Nom de la métrique.
+        regex: node_scrape_collector_.+ # Durée et succès de chaque collecteur : node_exporter qui se décrit lui-même, deux séries par collecteur et par machine.
+        action: drop # Non stocké.
 {% if prometheus_gpu_targets | length > 0 %}
 
   - job_name: gpu # Les nvidia_gpu_exporter des tours GPU.
@@ -33,6 +38,7 @@ scrape_configs: # Un « job » par type de cible ; il devient le label job de ch
 
   - job_name: llm # Les llama-server : tokens par seconde, requêtes en cours, occupation du contexte.
     # Ces moteurs démarrent au besoin (décision 006) : une cible « down » signifie le plus souvent « arrêté », pas « en panne ».
+    scrape_interval: {{ prometheus_llm_scrape_interval }} # Plus fréquent que le reste ; le délai de lecture se cale sur cet intervalle.
     static_configs: # Liste fixe de cibles.
 {% for machine in prometheus_llm_targets %}
       - targets: ['{{ hostvars[machine].llama_server_listen_ip }}:{{ hostvars[machine].llama_server_port | default(8080) }}'] # Adresse lue dans les variables de {{ machine }} ; 8080 : défaut du rôle llama_server.

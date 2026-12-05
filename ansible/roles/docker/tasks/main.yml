@@ -52,8 +52,8 @@
         mode: '0644' # Lisible par APT.
       register: docker_repository # Mémorise si le dépôt vient d'être ajouté.
 
-- name: Placer les données du moteur Docker hors de l'emplacement par défaut # Seulement si docker_data_root est renseigné.
-  when: docker_data_root | length > 0 # Condition partagée par toutes les tâches du bloc.
+- name: Configurer le moteur Docker (daemon.json) # Emplacement des données et rotation des logs, si l'un des deux est demandé.
+  when: docker_data_root | length > 0 or docker_log_max_size | length > 0 # Condition partagée par toutes les tâches du bloc.
   block: # Groupe de tâches soumises à la même condition.
     - name: Préparer les dossiers de configuration et de données Docker # Doivent exister avant l'installation.
       ansible.builtin.file: # Module qui gère fichiers et dossiers.
@@ -62,9 +62,9 @@
         owner: root # Compte propriétaire.
         group: root # Groupe propriétaire.
         mode: "{{ item.mode }}" # Permissions propres à chaque dossier.
-      loop: # Dossiers à préparer.
-        - { path: /etc/docker, mode: '0755' } # Configuration du moteur.
-        - { path: "{{ docker_data_root }}", mode: '0710' } # Données persistantes du moteur.
+      loop: "{{ [{'path': '/etc/docker', 'mode': '0755'}] + ([{'path': docker_data_root, 'mode': '0710'}] if docker_data_root | length > 0 else []) }}" # Configuration du moteur, et ses données persistantes si elles sont déplacées.
+      loop_control: # Réglages de la boucle.
+        label: "{{ item.path }}" # Affiche seulement le chemin.
 
     - name: Vérifier si daemon.json existe déjà # Un autre rôle (ex. nvidia_gpu) peut y avoir ajouté ses réglages.
       ansible.builtin.stat: # Module qui lit les propriétés d'un fichier.
@@ -77,15 +77,16 @@
       register: docker_daemon_current # Contenu actuel du fichier.
       when: docker_daemon_file.stat.exists # Rien à lire si le fichier n'existe pas.
 
-    - name: Écrire daemon.json en conservant les autres réglages # Ce rôle ne fixe que data-root.
+    - name: Écrire daemon.json en conservant les autres réglages # Ce rôle ne fixe que data-root et les logs.
       ansible.builtin.copy: # Module qui écrit un contenu dans un fichier.
         dest: /etc/docker/daemon.json # Configuration lue par le moteur Docker.
-        content: "{{ docker_daemon_existing | combine({'data-root': docker_data_root}) | to_nice_json(indent=2) }}\n" # Fusionne data-root dans les réglages existants.
+        content: "{{ docker_daemon_existing | combine(docker_daemon_managed) | to_nice_json(indent=2) }}\n" # Fusionne les réglages du rôle dans les réglages existants.
         owner: root # Compte propriétaire.
         group: root # Groupe propriétaire.
         mode: '0644' # Lisible par le service.
       vars: # Variables propres à cette tâche.
         docker_daemon_existing: "{{ (docker_daemon_current.content | b64decode | from_json) if docker_daemon_file.stat.exists else {} }}" # Réglages actuels, ou aucun.
+        docker_daemon_managed: "{{ ({'data-root': docker_data_root} if docker_data_root | length > 0 else {}) | combine({'log-driver': 'json-file', 'log-opts': {'max-size': docker_log_max_size, 'max-file': docker_log_max_file | string}} if docker_log_max_size | length > 0 else {}) }}" # Réglages fixés par ce rôle. La rotation ne s'applique qu'aux conteneurs créés ensuite.
       notify: Redémarrer Docker # Un moteur déjà lancé doit redémarrer pour prendre en compte le changement.
 
 - name: Placer les données de containerd hors de l'emplacement par défaut # Seulement si docker_containerd_root est renseigné.
@@ -122,7 +123,7 @@
   ansible.builtin.command: # Module qui exécute une commande sans shell.
     argv: [/usr/bin/dockerd, --validate, --config-file=/etc/docker/daemon.json] # Demande à dockerd de vérifier le fichier.
   changed_when: false # Ce contrôle ne modifie rien.
-  when: docker_data_root | length > 0 # Seulement si ce rôle gère daemon.json.
+  when: docker_data_root | length > 0 or docker_log_max_size | length > 0 # Seulement si ce rôle gère daemon.json.
 
 - name: Valider la configuration de containerd # Échoue avant le démarrage si config.toml est invalide.
   ansible.builtin.command: # Module qui exécute une commande sans shell.

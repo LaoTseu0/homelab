@@ -37,6 +37,8 @@
     - "{{ grafana_config_dir }}/provisioning/datasources" # Sources de données.
     - "{{ grafana_config_dir }}/provisioning/dashboards" # Fournisseurs de tableaux de bord.
     - "{{ grafana_config_dir }}/dashboards" # Tableaux de bord JSON.
+    - "{{ grafana_plugins_dir }}" # Plugins décompressés, montés en lecture seule.
+    - "{{ grafana_plugins_download_dir }}" # Archives des plugins.
 
 - name: Préparer le dossier des données # Grafana y écrit avec le compte de l'image.
   ansible.builtin.file: # Module qui gère fichiers et dossiers.
@@ -101,6 +103,85 @@
   vars: # Variables propres à cette tâche.
     grafana_dashboards_expected: "{{ grafana_dashboards | map('basename') | map('regex_replace', '^', grafana_config_dir ~ '/dashboards/') | list }}" # Chemins attendus sur l'hôte.
 
+- name: Installer unzip # Le module unarchive en a besoin pour décompresser les archives .zip des plugins.
+  ansible.builtin.apt: # Module qui gère les paquets Debian.
+    name: unzip # Paquet de Raspberry Pi OS.
+    state: present # Doit être installé.
+  when: grafana_plugins | length > 0 # Inutile sans plugin.
+
+- name: Repérer les archives de plugins déjà téléchargées # En simulation, seules celles-ci peuvent être décompressées.
+  ansible.builtin.stat: # Module qui lit l'état d'un fichier.
+    path: "{{ grafana_plugins_download_dir }}/{{ item.id }}-{{ item.version }}.zip" # Archive de la version déclarée.
+    get_checksum: false # La somme est vérifiée par get_url.
+  loop: "{{ grafana_plugins }}" # Une archive par plugin.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.id }} {{ item.version }}" # Affiche le plugin et sa version.
+  register: grafana_plugins_archives # Présence de chaque archive.
+
+- name: Télécharger les plugins # Archive officielle de grafana.com, refusée si sa somme ne correspond pas.
+  ansible.builtin.get_url: # Module qui télécharge un fichier.
+    url: "https://grafana.com/api/plugins/{{ item.id }}/versions/{{ item.version }}/download" # Paquet « any » de la version : les plugins sans partie serveur n'en ont qu'un.
+    dest: "{{ grafana_plugins_download_dir }}/{{ item.id }}-{{ item.version }}.zip" # Une archive par version.
+    checksum: "sha256:{{ item.checksum }}" # Vérifiée après téléchargement, et sur une archive déjà présente.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par tous ; rien de secret.
+  loop: "{{ grafana_plugins }}" # Un téléchargement par plugin.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.id }} {{ item.version }}" # Affiche le plugin et sa version.
+  when: not ansible_check_mode # En simulation, get_url envoie une requête HEAD, que l'API de grafana.com refuse (405) ; elle n'accepte que GET.
+
+- name: Lire la version des plugins installés # Le plugin.json décompressé porte sa version dans info.version.
+  ansible.builtin.slurp: # Module qui lit un fichier de l'hôte.
+    src: "{{ grafana_plugins_dir }}/{{ item.id }}/plugin.json" # Absent au premier déploiement.
+  loop: "{{ grafana_plugins }}" # Un fichier par plugin.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.id }}" # Affiche seulement le plugin.
+  register: grafana_plugins_installed # Contenu encodé en base64, ou échec si le plugin n'est pas installé.
+  failed_when: false # Un plugin absent n'est pas une erreur : il sera décompressé.
+
+- name: Retirer les plugins installés dans une autre version # Le dossier est recréé à la bonne version par la tâche suivante.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ grafana_plugins_dir }}/{{ item.item.id }}" # Dossier du plugin.
+    state: absent # Le dossier doit disparaître.
+  loop: "{{ grafana_plugins_installed.results }}" # Une lecture par plugin.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.item.id }}" # Affiche seulement le plugin.
+  when: # Toutes les conditions doivent être vraies.
+    - item.content is defined # Le plugin est installé…
+    - (item.content | b64decode | from_json).info.version != item.item.version # …mais pas dans la version déclarée.
+
+- name: Décompresser les plugins # L'archive contient un seul dossier, nommé comme le plugin.
+  ansible.builtin.unarchive: # Module qui décompresse une archive.
+    src: "{{ grafana_plugins_download_dir }}/{{ item.item.id }}-{{ item.item.version }}.zip" # Archive vérifiée.
+    dest: "{{ grafana_plugins_dir }}" # Crée grafana_plugins_dir/<id>/.
+    remote_src: true # L'archive est déjà sur le NAS.
+    creates: "{{ grafana_plugins_dir }}/{{ item.item.id }}/plugin.json" # Déjà décompressé à cette version : rien à faire.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: "u=rwX,go=rX" # Lisible par le compte du conteneur, modifiable par root seulement.
+  loop: "{{ grafana_plugins_archives.results }}" # Un dossier par plugin, avec la présence de son archive.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.item.id }} {{ item.item.version }}" # Affiche le plugin et sa version.
+  when: not ansible_check_mode or item.stat.exists # En simulation, une archive pas encore téléchargée ne peut pas être décompressée.
+
+- name: Lister les plugins présents sur l'hôte # Pour retirer ceux qui ont quitté grafana_plugins.
+  ansible.builtin.find: # Module qui liste des fichiers.
+    paths: "{{ grafana_plugins_dir }}" # Dossier des plugins.
+    file_type: directory # Un dossier par plugin.
+    recurse: false # Seulement le premier niveau.
+  register: grafana_plugins_on_host # Dossiers trouvés.
+
+- name: Retirer les plugins absents de grafana_plugins # Grafana ne les charge plus après sa recréation.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item.path }}" # Dossier en trop.
+    state: absent # Le dossier doit disparaître.
+  loop: "{{ grafana_plugins_on_host.files | rejectattr('path', 'in', grafana_plugins_expected) | list }}" # Dossiers sans plugin déclaré.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.path | basename }}" # Affiche seulement le nom du dossier.
+  vars: # Variables propres à cette tâche.
+    grafana_plugins_expected: "{{ grafana_plugins | map(attribute='id') | map('regex_replace', '^', grafana_plugins_dir ~ '/') | list }}" # Chemins attendus sur l'hôte.
+
 - name: Déployer la définition Compose # Générée à partir du modèle du rôle.
   ansible.builtin.template: # Module qui génère un fichier à partir d'un modèle.
     src: compose.yml.j2 # Modèle situé dans templates/ du rôle.
@@ -111,7 +192,7 @@
     backup: true # Conserve l'ancienne version du fichier.
     validate: /usr/bin/docker compose -f %s config --quiet # Refuse un fichier que Compose ne saurait pas lire.
   vars: # Variables propres à cette tâche.
-    grafana_config_checksum: "{{ [grafana_datasources.checksum | default('pending'), grafana_providers.checksum | default('pending')] | join('-') | hash('sha1') }}" # Une seule empreinte pour les deux fichiers de provisioning.
+    grafana_config_checksum: "{{ [grafana_datasources.checksum | default('pending'), grafana_providers.checksum | default('pending'), grafana_plugins | to_json] | join('-') | hash('sha1') }}" # Une seule empreinte pour le provisioning et la liste des plugins : Grafana ne charge ses plugins qu'au démarrage.
   register: grafana_compose_file # Mémorise si le fichier a changé.
 
 - name: Démarrer le projet Compose et attendre le conteneur # Crée ou met à jour le conteneur ; un provisioning modifié le recrée.
@@ -169,6 +250,21 @@
   until: grafana_datasource_health.json.status | default('') == 'OK' # Grafana provisionne la source juste après son démarrage.
   retries: 10 # Nombre de nouvelles tentatives.
   delay: 3 # Secondes entre deux tentatives.
+  when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.
+
+- name: Vérifier que les plugins sont chargés # Grafana refuse un plugin dont la signature est invalide : il manquerait alors ici.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ grafana_listen_ip }}:{{ grafana_port }}/api/plugins/{{ item.id }}/settings" # Fiche du plugin, 404 s'il n'est pas chargé.
+    url_username: "{{ grafana_admin_user }}" # Compte administrateur.
+    url_password: "{{ grafana_admin_password }}" # Mot de passe déchiffré par Vault.
+    force_basic_auth: true # Envoie les identifiants dès la première requête.
+    status_code: 200 # Réponse attendue.
+    use_proxy: false # Connexion directe.
+  loop: "{{ grafana_plugins }}" # Une requête par plugin.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.id }} {{ item.version }}" # Affiche le plugin et sa version.
+  register: grafana_plugin_settings # Fiche obtenue, au format JSON.
+  failed_when: grafana_plugin_settings.status != 200 or grafana_plugin_settings.json.info.version | default('') != item.version # Chargé, et dans la version déclarée.
   when: not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.
 
 - name: Vérifier l'accès sans connexion # Ouvert seulement si grafana_anonymous_enabled le demande, fermé sinon.

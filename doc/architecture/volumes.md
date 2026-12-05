@@ -29,7 +29,7 @@ Avec `nofail`, le Pi peut démarrer sans le NVMe. `/srv` serait alors un dossier
 | `AssertPathIsMountPoint=/srv` | Le service refuse de démarrer si `/srv` n’est pas un point de montage |
 | `ExecStartPre=findmnt … --source UUID=…` | Le service refuse de démarrer si le disque monté n’est pas le NVMe attendu |
 
-Docker et containerd stockent aussi leurs propres données sur le NVMe : `data-root` vaut `/srv/docker` et `root` vaut `/srv/containerd` ([rôle Docker](../../ansible/roles/docker/tasks/main.yml)).
+Docker et containerd stockent aussi leurs propres données sur le NVMe : `data-root` vaut `/srv/docker` et `root` vaut `/srv/containerd` ([rôle Docker](../../ansible/roles/docker/tasks/main.yml)). Les logs des conteneurs y sont écrits aussi. Le rôle les fait tourner : 3 fichiers de 10 Mo au plus par conteneur (`docker_log_max_size`, `docker_log_max_file`), au lieu de logs sans limite. La rotation ne vaut que pour les conteneurs créés après le changement.
 
 ### Vérifier le montage
 
