@@ -92,6 +92,44 @@ Un seul quant ne convient pas à tous les usages :
 
 Le test d’Unsloth (300 questions) ne distingue pas IQ3_XXS, IQ4_XS et Q4_K_XL : les écarts sont dans la marge d’erreur. Les mesures du plan ci-dessous trancheront.
 
+## Libérer la VRAM sans arrêter le moteur
+
+Aujourd’hui, llama-server est lancé avec `--model` : un seul processus qui garde son modèle tant qu’il tourne. Le seul moyen de libérer la VRAM est d’arrêter le conteneur (`docker compose -p llama-server stop`, voir [Moteurs de lab-forge](../exploitation/moteurs-de-lab-forge.md)), et l’API ne répond plus jusqu’au prochain démarrage à la main.
+
+Les versions récentes de llama.cpp proposent deux mécanismes, à vérifier dans l’image publiée avant de s’en servir :
+
+```bash
+docker run --rm --gpus all <llama_server_image> --help | grep -E 'sleep-idle|models-dir|models-preset|models-max'
+```
+
+### Piste 1 : la mise en veille (`--sleep-idle-seconds`)
+
+Après N secondes sans requête, llama-server décharge le modèle et reste joignable. La requête suivante le recharge : quelques dizaines de secondes depuis le NVMe.
+
+- **Mise en place :** une option dans `llama_server_extra_args`, sans changer le rôle.
+- **Intérêt :** l’API répond toujours, et la VRAM se libère d’elle-même quand la 4090 ne sert pas. Le harness n’a plus à démarrer le moteur, seulement à accepter une première réponse plus lente.
+- **À vérifier :**
+  - ce que répondent `/health` et `/metrics` pendant la veille, et si un appel à `/health` réveille le modèle : le rôle et le [playbook de vérification](../../ansible/playbooks/diagnostics/verifier.yml) s’en servent ;
+  - le temps de rechargement réel, avec la table n-gram en `mmap` et `--lazy-mode`.
+- **Conséquence sur la règle « jamais deux moteurs ensemble » :** un llama-server en veille tourne mais n’occupe plus la VRAM. La vérification compterait alors Ollama démarré à côté comme une erreur. Il faudra décider si la règle porte sur les conteneurs ou sur la VRAM, et adapter le test.
+
+### Piste 2 : le mode routeur
+
+llama-server est lancé sans `--model`, avec un dossier de modèles ou un fichier de préréglages (un par modèle ou par quant, avec ses options). Il charge chaque modèle à la demande, selon le champ `model` de la requête, et l’API permet de piloter la mémoire à la main : `POST /models/load`, `POST /models/unload`, et `GET /models` pour voir ce qui est chargé.
+
+- **Intérêt :** les profils de la 4090 (interactif, nuit, avec Haru) deviennent des préréglages. On bascule par l’API, sans modifier `host_vars` ni relancer Ansible. Le service de gestion de la VRAM prévu pour Haru n’aurait qu’à appeler `unload` avant de charger Haru, puis `load` après.
+- **Mise en place :** une évolution du rôle `llama_server`. `llama_server_model_args` laisse la place à une liste de préréglages, et Ansible génère le fichier de préréglages. Le contrôle par fichier témoin reste valable, fichier par fichier.
+- **À vérifier :**
+  - le nombre de modèles chargés en même temps (`--models-max`), à garder à 1 sur une carte de 24 Go ;
+  - la combinaison avec la mise en veille ;
+  - ce que devient `/health` en mode routeur.
+- **Concurrent :** llama-swap fait la même chose devant plusieurs processus llama-server, avec un fichier de configuration à lui. Le mode routeur évite un composant de plus, si ses possibilités suffisent.
+
+### Ordre envisagé
+
+1. Activer la mise en veille dès que l’option est confirmée dans l’image : elle règle le besoin immédiat, celui de ne pas laisser le modèle chargé pour rien.
+2. Passer au mode routeur quand un deuxième profil sera réellement utilisé, au plus tard pour l’étape « nuit » du plan de mesure ou pour la coexistence avec Haru.
+
 ## Plan de mesure
 
 1. **Démarrage** avec MTP, pour valider l’ensemble : couches sur le GPU, table sur le CPU, VRAM dans Grafana, `/health`.
@@ -155,7 +193,7 @@ Un agent qui réécrit seul le vault accumule des erreurs silencieuses, quel que
 
 - Le CPU et la RAM de `lab-studio`, qui décident où va la synthèse vocale.
 - Le niveau en français de Qwen4-35B-A3B et de ses concurrents.
-- La gestion des profils de la 4090 : service maison de gestion de la VRAM, llama-swap, ou les deux.
+- La gestion des profils de la 4090 : mode routeur de llama-server, llama-swap, service maison de gestion de la VRAM, ou une combinaison (voir [Libérer la VRAM sans arrêter le moteur](#libérer-la-vram-sans-arrêter-le-moteur)).
 - `lab-forge` allumée en permanence ou réveillée à la demande (Wake-on-LAN de la RTL8125).
 - Les étiquettes de sensibilité des outils MCP du harness.
 
