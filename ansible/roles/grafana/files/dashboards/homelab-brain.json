@@ -315,7 +315,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(prometheus_tsdb_head_samples_appended_total[2m])",
+                        "expr": "sum(rate(prometheus_tsdb_head_samples_appended_total[2m]))",
                         "instant": true,
                         "range": false
                       }
@@ -1497,7 +1497,7 @@
         "spec": {
           "id": 8,
           "title": "07 · STORAGE",
-          "description": "Remplissage des systèmes de fichiers / et /srv, et de la base de Prometheus par rapport à son plafond de 20 Go.",
+          "description": "Remplissage des systèmes de fichiers / et /srv, et de la base de Prometheus par rapport à son plafond (prometheus_retention_size).",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1537,8 +1537,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 * (prometheus_tsdb_storage_blocks_bytes + prometheus_tsdb_wal_storage_size_bytes) / 20e9",
-                        "legendFormat": "prometheus tsdb / 20 Go",
+                        "expr": "100 * (prometheus_tsdb_storage_blocks_bytes + prometheus_tsdb_wal_storage_size_bytes + prometheus_tsdb_head_chunks_storage_size_bytes) / prometheus_tsdb_retention_limit_bytes",
+                        "legendFormat": "prometheus tsdb / plafond",
                         "instant": true,
                         "range": false
                       }

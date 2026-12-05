@@ -6,17 +6,17 @@ Les schémas des branchements et des échanges sont dans [Topologie physique](to
 
 La Bbox fournit l’accès Internet et le DHCP côté Maison. Le profil NetworkManager `homelab-lan` du Pi 4 utilise `ipv4.method shared` sur `eth0`. Le Pi 4 fournit le DHCP, le relais DNS et le NAT IPv4 côté Homelab. Les échanges entre les machines du Homelab passent directement par le switch.
 
-| Machine | Interface | Adresse | Attribution |
-|---|---|---|---|
-| Pi 4 | `wlan0` | `192.168.1.84` | Dernier bail Bbox observé |
-| Pi 4 | `eth0` | `192.168.50.1/24` | IP fixe |
-| NAS | `eth0` | `192.168.50.198` | Réservation DHCP, MAC `2c:cf:67:1e:b3:4b` |
-| PC admin | Ethernet | `192.168.50.68` | Réservation DHCP, MAC `08:bf:b8:2d:d1:e4` |
-| `lab-studio` | `enp4s0` | `192.168.50.252` | Réservation DHCP, MAC `04:d9:f5:88:87:0c` |
-| `lab-forge` | `enp12s0` | `192.168.50.135` | Réservation DHCP, MAC `d8:43:ae:ba:d9:32` |
-| Switch TL-SG108PE | Administration | `192.168.50.232` | Réservation DHCP, MAC TP-Link `30:68:93:1e:1a:54` |
-| Point d’accès RT-AX86U Pro | Port WAN | `192.168.50.119` | Réservation DHCP, MAC `60:cf:84:58:22:08` |
-| Satellite vocal | Wi-Fi | `192.168.50.222` | Bail dynamique du Pi 4, non réservé. MAC `68:ee:8f:50:b2:c8` |
+| Machine                    | Interface      | Adresse           | Attribution                                                  |
+| -------------------------- | -------------- | ----------------- | ------------------------------------------------------------ |
+| Pi 4                       | `wlan0`        | `192.168.1.84`    | Dernier bail Bbox observé                                    |
+| Pi 4                       | `eth0`         | `192.168.50.1/24` | IP fixe                                                      |
+| NAS                        | `eth0`         | `192.168.50.198`  | Réservation DHCP, MAC `2c:cf:67:1e:b3:4b`                    |
+| PC admin                   | Ethernet       | `192.168.50.68`   | Réservation DHCP, MAC `08:bf:b8:2d:d1:e4`                    |
+| `lab-studio`               | `enp4s0`       | `192.168.50.252`  | Réservation DHCP, MAC `04:d9:f5:88:87:0c`                    |
+| `lab-forge`                | `enp12s0`      | `192.168.50.135`  | Réservation DHCP, MAC `d8:43:ae:ba:d9:32`                    |
+| Switch TL-SG108PE          | Administration | `192.168.50.232`  | Réservation DHCP, MAC TP-Link `30:68:93:1e:1a:54`            |
+| Point d’accès RT-AX86U Pro | Port WAN       | `192.168.50.119`  | Réservation DHCP, MAC `60:cf:84:58:22:08`                    |
+| Satellite vocal            | Wi-Fi          | `192.168.50.222`  | Bail dynamique du Pi 4, non réservé. MAC `68:ee:8f:50:b2:c8` |
 
 ### Wi-Fi du Homelab
 
