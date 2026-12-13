@@ -28,6 +28,7 @@ En mode `shared`, NetworkManager lance lui-même un **dnsmasq** sur `eth0`. Ce d
 
 - **DHCP** : il prête les adresses de `192.168.50.10` à `192.168.50.254`, pour des baux d’une heure (`--dhcp-range=…,3600`). Une machine allumée renouvelle son bail à mi-parcours et garde son adresse.
 - **DNS** : il relaie les requêtes Internet vers l’amont et répond lui-même pour les machines à qui il a prêté une adresse. C’est pourquoi `lab-studio` se résout sans fichier `hosts`.
+
 Le [rôle dnsmasq_lan](../../ansible/roles/dnsmasq_lan/tasks/main.yml) complète ce dnsmasq. Il dépose `homelab.conf` dans `/etc/NetworkManager/dnsmasq-shared.d/`, le dossier que NetworkManager passe à dnsmasq (`--conf-dir`). Les valeurs sont dans les [variables du Pi 4](../../ansible/host_vars/lab-1.yml) :
 
 - **Domaine `home.arpa`** (`homelab_domain`, réservé aux réseaux domestiques par la RFC 8375). `domain=` l’annonce aux clients par le DHCP, et `local=` empêche que ces noms partent vers la Bbox. Chaque machine répond en `lab-studio` et en `lab-studio.home.arpa`.
@@ -39,6 +40,26 @@ dnsmasq ne relit ce dossier qu’à son démarrage. Quand le fichier change, le 
 **Pourquoi le domaine est nécessaire sous Windows :** un nom sans point, sur un PC sans suffixe DNS, n’est jamais envoyé au DNS par Windows. Il n’est cherché que par diffusion locale (mDNS, LLMNR). Avec le domaine annoncé par le DHCP, Windows complète `lab-studio` en `lab-studio.home.arpa` et pose la question au DNS. Linux, et donc WSL, envoie déjà les noms sans point au DNS. Pour qu’un PC reçoive le domaine sans attendre le renouvellement de son bail : `ipconfig /renew`.
 
 Toutes les adresses de ce tableau sont définies une seule fois, dans les [variables communes](../../ansible/group_vars/all/main.yml) (`nas_address`, `lab_studio_address`…). Les réservations DHCP, le relais SMB et le registry y font référence. Pour changer une adresse, la modifier là, puis rejouer les playbooks concernés : `lab-1` pour la réservation et le relais, `nas` pour le registry et son certificat. Les adresses côté Maison sont attribuées par la Bbox et ne sont pas réservées par Ansible. [Variables HAProxy](../../ansible/host_vars/lab-1.yml) · [Variables NAS](../../ansible/host_vars/nas/main.yml) · [Inventaire Ansible](../../ansible/inventory.yml)
+
+### Noms publiés par dnsmasq
+
+Le dnsmasq du Pi 4 publie ces noms. Chacun répond en nom court et en nom complet :
+
+| Nom complet            | Nom court    | Adresse          | Origine dans `homelab.conf` |
+| ---------------------- | ------------ | ---------------- | --------------------------- |
+| `lab-1.home.arpa`      | `lab-1`      | `192.168.50.1`   | `host-record` (IP fixe)     |
+| `nas.home.arpa`        | `nas`        | `192.168.50.198` | `dhcp-host` (réservation)   |
+| `lab-studio.home.arpa` | `lab-studio` | `192.168.50.252` | `dhcp-host` (réservation)   |
+| `lab-forge.home.arpa`  | `lab-forge`  | `192.168.50.135` | `dhcp-host` (réservation)   |
+| `pc-admin.home.arpa`   | `pc-admin`   | `192.168.50.68`  | `dhcp-host` (réservation)   |
+| `switch.home.arpa`     | `switch`     | `192.168.50.232` | `dhcp-host` (réservation)   |
+| `ap-wifi.home.arpa`    | `ap-wifi`    | `192.168.50.119` | `dhcp-host` (réservation)   |
+
+- **Le nom d’une réservation n’existe qu’une fois le bail pris.** dnsmasq ne publie un nom `dhcp-host` qu’une fois que la machine a reçu son adresse du Pi 4. Seul `lab-1`, déclaré par `host-record`, répond sans condition.
+- **Tout le reste de `home.arpa` répond « n’existe pas ».** À cause de `local=/home.arpa/`, un nom absent de ce tableau n’est jamais transmis à la Bbox.
+- **Les baux dynamiques ne sont pas dans ce tableau.** Une machine sans réservation, comme le satellite vocal, n’est publiée que sous le nom qu’elle envoie elle-même dans sa demande DHCP, quand elle en envoie un.
+
+Pour publier une nouvelle machine, ajouter une entrée à `dnsmasq_lan_reservations` (ou `dnsmasq_lan_host_records` pour une IP fixe) dans les [variables du Pi 4](../../ansible/host_vars/lab-1.yml), puis rejouer le playbook `lab-1`. Ce tableau décrit la configuration du dépôt. Il n’a pas été comparé au dnsmasq en service.
 
 ## Flux
 
