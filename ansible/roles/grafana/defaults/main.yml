@@ -26,7 +26,7 @@ grafana_prometheus_scrape_interval: "{{ prometheus_scrape_interval | default('15
 # La somme est celle que publie grafana.com pour le paquet « any » de la version :
 #   https://grafana.com/api/plugins/<id>/versions/<version>  →  packages.any.sha256
 # Un plugin retiré de cette liste est aussi retiré du NAS. Voir doc/exploitation/tableau-de-bord-homelab-brain.md.
-grafana_plugins: # Liste vide : aucun plugin, Grafana garde ses seuls panneaux natifs.
+grafana_plugins: # Plugins installés ; une liste vide laisse Grafana avec ses seuls panneaux natifs.
   - id: marcusolsson-dynamictext-panel # Business Text : panneau HTML/CSS alimenté par les requêtes, utilisé par « Homelab — Brain ».
     version: "6.3.1" # Publiée le 3 novembre 2026, maintenue par Grafana Labs ; demande Grafana 12.3 ou plus.
     checksum: "ed6f7e8b07fa6bc6922c3e6a41948408833bb0c60a2a867579437048718dc5d5" # Somme SHA-256 de l'archive ; une archive modifiée est refusée.

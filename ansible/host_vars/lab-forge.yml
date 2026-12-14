@@ -24,7 +24,7 @@ llama_server_model_files: # Quant UD-IQ4_XS, en deux fichiers (32 Go en tout).
   - path: UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf # La table n-gram (engram) en IQ4_NL : 11,5 Go, en RAM.
     sha256: 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 # Somme publiée par Hugging Face.
 llama_server_alias: qwen4-35b-a3b # Nom du modèle vu par les clients de l'API.
-llama_server_ctx_size: 32768 # Premier essai ; à augmenter après mesure de la VRAM.
+llama_server_ctx_size: 131072 # 128k depuis le 6 décembre 2026 (32k puis 64k avant) ; VRAM à mesurer à contexte plein.
 llama_server_mtp: true # Premier démarrage avec MTP pour vérifier qu'il fonctionne ; à repasser à false pour les premières mesures.
 llama_server_model_args: # Options propres à Qwen4-35B-A3B.
   - --load-mode # Mode de chargement des poids.

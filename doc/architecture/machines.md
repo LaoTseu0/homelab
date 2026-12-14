@@ -24,7 +24,7 @@ Relevé effectué directement sous Windows le 19 novembre 2026.
 | Élément | Relevé |
 |---|---|
 | Rôle | Stockage des données et supervision |
-| Carte et architecture | Raspberry Pi 5, ARM64. Révision, RAM réelle et version EEPROM à relever |
+| Carte et architecture | Raspberry Pi 5, ARM64, 8 Go de RAM (7,9 Gio visibles, relevé le 6 décembre). Swap de 2 Gio. Révision et version EEPROM à relever |
 | Démarrage | microSD `/dev/mmcblk0` de 119,1 Gio visibles. `mmcblk0p1` monte `/boot/firmware`, `mmcblk0p2` porte la racine ext4 |
 | Stockage de données | Crucial P310 `CT1000P310SSD8`, 1 To nominal, 931,5 Gio visibles. Une partition GPT en ext4 montée sur `/srv`. Montage et contenu dans [Volumes](volumes.md) |
 | Contrôleur de stockage | HAT PCIe/NVMe Seeed Studio. Modèle exact, réglages PCIe et liaison négociée à relever |
@@ -61,6 +61,7 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 | Processeur             | AMD Ryzen 9 7900X, 12 cœurs et 24 threads. Virtualisation AMD-V disponible                                                                                                                                                                                       |
 | RAM                    | 64 Go en 2 × 32 Go DDR5 Corsair `CMH64GX5M2B6000Z30`, à 6 000 MT/s configurés. 60 Gio visibles. Swap de 8 Gio                                                                                                                                                    |
 | GPU                    | NVIDIA GeForce RTX 4090 Aorus (AD102) en `01:00.0`, avec son propre watercooling, alimenté par la carte. Pilote de la branche `595-open`, installé par le rôle `nvidia_gpu` ; `nvidia-smi` répond le 1er décembre. iGPU AMD Raphael en `10:00.0` pour la console |
+| Stockage               | NVMe WD_BLACK SN850X 4 To, 3,6 Tio visibles. Partitions EFI (1 Gio) et `/boot` (2 Gio), puis le groupe LVM `ubuntu-vg` : racine `ubuntu-lv` de 100 Gio, et `data` de 3 Tio monté sur `/srv` ([Volumes](volumes.md#lab-forge)). Relevé le 6 décembre                                                    |
 | Contrôleurs            | Deux contrôleurs SATA : AMD 600 Series et ASMedia ASM1061/1062. Aucun disque SATA branché                                                                                                                                                                        |
 | Interfaces réseau      | Realtek RTL8125 2.5GbE `enp12s0`, active. Wi-Fi `wlp13s0`, inactive                                                                                                                                                                                              |
 | À relever              | Alimentation                                                                                                                                                                                                                                                     |

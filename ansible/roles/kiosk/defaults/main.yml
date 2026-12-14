@@ -15,5 +15,5 @@ kiosk_packages: # Paquets installés depuis les dépôts de Raspberry Pi OS.
   - curl # Utilisé par l'unité pour attendre que Grafana réponde avant de lancer le navigateur.
 
 kiosk_grafana_base_url: "http://{{ grafana_listen_ip }}:{{ grafana_port | default(3000) }}" # Grafana écoute sur l'adresse Homelab, pas sur 127.0.0.1 ; l'IP évite de dépendre du DNS au démarrage.
-kiosk_grafana_refresh: 1m # Intervalle de rafraîchissement des panneaux, passé dans l'adresse (refresh=…).
+kiosk_grafana_refresh: 5s # Intervalle de rafraîchissement des panneaux, passé dans l'adresse (refresh=…) ; celui de « Homelab — Brain ».
 kiosk_grafana_params: "kiosk&refresh={{ kiosk_grafana_refresh }}" # Paramètres d'adresse : « kiosk » masque menus et barre de navigation.
