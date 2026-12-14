@@ -1,3 +1,10 @@
+---
+id: projets.ia-locale
+type: explanation
+domain: projets
+status: proposed
+---
+
 # Projet : IA locale
 
 **Statut :** brainstorm du 5 décembre 2026. Seul le moteur de `lab-forge` a fait l’objet d’une décision : la [décision 006](../decisions/006-moteur-llm-de-lab-forge.md). Il est déployé depuis le même jour, avec Qwen4-35B-A3B en UD-IQ4_XS, et l’étape 1 du plan de mesure est faite. Le reste est une piste, à confirmer par des mesures.
@@ -9,8 +16,10 @@ Ce document rassemble ce que le matériel du homelab permet en IA locale fin 202
 | | `lab-forge` | `lab-studio` |
 |---|---|---|
 | GPU | RTX 4090, 24 Go, ~1 000 Go/s | RTX 2060, 6 Go, ~336 Go/s, architecture Turing |
-| CPU et RAM | Ryzen 9 7900X (AVX-512), 64 Go de DDR5-6000, ~65 à 75 Go/s réels | AM4/B450 sur DDR4 : modèle exact et RAM **à relever** |
+| CPU et RAM | Ryzen 9 7900X (AVX-512), DDR5-6000, ~65 à 75 Go/s réels | DDR4, CPU et RAM exacts **à relever** |
 | Disponibilité | Peut être éteinte ou en essai | Toujours allumée |
+
+Ce tableau ne garde que ce qui décide des choix ci-dessous. Le matériel complet est dans [Machines](../architecture/machines.md).
 
 - **La vitesse de génération dépend surtout de la bande passante mémoire.** La 4090 lit sa mémoire environ 15 fois plus vite que la DDR5. Un modèle dense qui déborde en RAM devient très lent. Un MoE avec peu de paramètres actifs déborde beaucoup mieux.
 - **Le gros CPU est dans la même machine que la 4090.** Y placer la reconnaissance et la synthèse vocales rendrait la voix dépendante de `lab-forge`. Le 7900X et sa DDR5 servent plutôt à recevoir une partie d’un MoE.
@@ -141,14 +150,7 @@ llama-server est lancé sans `--model`, avec un dossier de modèles ou un fichie
 
 ### Premières mesures
 
-Relevées le 5 décembre 2026, au premier démarrage : Qwen4-35B-A3B en UD-IQ4_XS, contexte de 32 768 tokens, MTP activé (`llama_server_mtp: true`), mode thinking, échantillonnage par défaut de la [décision 006](../decisions/006-moteur-llm-de-lab-forge.md).
-
-| Mesure | Valeur | Remarque |
-|---|---|---|
-| Démarrage | Validé | Modèle chargé, `/health` à 200, interface web et API `/v1` joignables depuis le PC admin |
-| Vitesse de génération | ~190 tokens/s | Sur des questions complexes, en thinking, avec MTP |
-| VRAM occupée | 20,6 Go sur 24 | Avec 11k tokens de contexte utilisés sur 32k ; la table n-gram reste en RAM |
-| Qualité de mise en forme | Très bonne | Chapitrage, tableaux et schémas bien choisis selon la question |
+Les valeurs relevées sont dans le [comparatif des configurations](../benchmark/comparatif.md) : config A pour le premier démarrage du 5 décembre 2026, config C pour le contexte de 128k.
 
 Ce qu’on en tire pour la suite :
 
@@ -206,3 +208,5 @@ Un agent qui réécrit seul le vault accumule des erreurs silencieuses, quel que
 - Qwen3.8-Flash-Next : [README officiel](https://raw.githubusercontent.com/QwenLM/Qwen3.8-Flash-Next/main/README.md), [Unsloth](https://unsloth.ai/docs/models/qwen3.8-next)
 - [Débordement des MoE dans llama.cpp : `--n-cpu-moe` et cache d’experts](https://www.developersdigest.tech/blog/llama-cpp-moe-offload-n-cpu-moe-vs-moe-cache-2026)
 - [Kyutai STT](https://kyutai.org/stt/) et [modèles TTS open source en 2026](https://www.cekura.ai/blogs/open-source-tts)
+
+[Projets](index.md) · [Documentation du homelab](../index.md)

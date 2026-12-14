@@ -1,3 +1,10 @@
+---
+id: architecture.topologie-physique
+type: reference
+domain: architecture
+status: current
+---
+
 # Topologie physique
 
 ```mermaid
@@ -20,3 +27,7 @@ flowchart TD
 Le Pi 4 relie la Bbox en Wi-Fi au switch en Ethernet. `lab-forge` est branché sur le switch. Son Wi-Fi est inactif. Le RT-AX86U Pro prolonge le réseau Homelab en Wi-Fi, sans routage ni DHCP propre.
 
 Pour les composants et leurs références, voir [Machines](machines.md). Les adresses des interfaces se trouvent dans [Réseau](reseau.md#adressage).
+
+**Pour vérifier** — `ansible/group_vars/all/main.yml` ; les branchements se vérifient sur place.
+
+[Architecture](index.md) · [Documentation du homelab](../index.md)

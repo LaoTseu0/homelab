@@ -1,3 +1,10 @@
+---
+id: architecture.topologie-logique
+type: explanation
+domain: architecture
+status: current
+---
+
 # Topologie logique
 
 ## Réseaux et accès
@@ -56,3 +63,7 @@ flowchart LR
 Les flèches indiquent quel composant initie chaque échange. Ce schéma décrit la chaîne Home Assistant déployée. Aucun satellite ne l’utilise, et le parcours vocal est en cours de révision : voir le [projet assistant vocal](../projets/assistant-vocal.md).
 
 Les sous-réseaux, les adresses IP et les ports sont détaillés dans [Réseau](reseau.md).
+
+**Pour vérifier** — `ansible/roles/haproxy/templates/haproxy-samba.cfg.j2`, `ansible/roles/home_assistant/templates/compose.yml.j2`.
+
+[Architecture](index.md) · [Documentation du homelab](../index.md)

@@ -1,3 +1,10 @@
+---
+id: architecture.machines
+type: reference
+domain: architecture
+status: current
+---
+
 # Machines
 
 Relevé consolidé le 19 novembre 2026, complété le 28 novembre pour `lab-forge`. Les caractéristiques ci-dessous proviennent de relevés système, de tests réalisés dans le lab ou de la configuration Ansible en vigueur. Les valeurs marquées **à relever** restent à confirmer sur le matériel. Pour l’adressage et les ports, voir [Réseau](reseau.md). Les services hébergés sont listés dans [Services](services.md), et la répartition des rôles est expliquée dans la [décision 002](../decisions/002-repartition-des-roles.md).
@@ -74,7 +81,7 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 | Matériel | ReSpeaker XVF3800 4 micros, avec boîtier et XIAO ESP32-S3 (révision v0.2, PSRAM de 8 Mo) |
 | Firmware du XVF | À relever |
 | Firmware du XIAO | À relever |
-| Réseau | Wi-Fi `homelab-iot` du point d’accès. MAC `68:ee:8f:50:b2:c8` |
+| Réseau | Wi-Fi `homelab-iot` du point d’accès. Adresse et MAC dans [Réseau](reseau.md#adressage) |
 | Alimentation | USB-C du XVF et USB-C du XIAO |
 | Procédure | [Préparer un satellite vocal](../exploitation/satellite-vocal.md) |
 
@@ -83,9 +90,13 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 | Équipement | État relevé |
 |---|---|
 | Bbox | Routeur du réseau Maison. Modèle exact et firmware à relever |
-| TP-Link TL-SG108PE | Switch Ethernet du Homelab. Interface d’administration en `192.168.50.232`. Révision matérielle et firmware à relever |
+| TP-Link TL-SG108PE | Switch Ethernet du Homelab. Adresse de l’interface d’administration dans [Réseau](reseau.md#adressage). Révision matérielle et firmware à relever |
 | ASUS RT-AX86U Pro | Point d’accès Wi-Fi du Homelab, en mode point d’accès, branché au switch par son port WAN. Ancien relais Wi-Fi. Firmware à relever |
 
 ## Compléter les relevés
 
 Depuis le dossier Ansible sous WSL, lancer `ansible-playbook playbooks/diagnostics/inventorier.yml --ask-vault-pass`. Le playbook relève la distribution, le noyau, le CPU, la RAM visible, les disques, les interfaces et les composants PCI/USB détectés. Il utilise les accès SSH existants. Les références de l’alimentation, du HAT et du refroidissement se vérifient sur les étiquettes ou les composants.
+
+**Pour vérifier** — `ansible/inventory.yml`, `ansible/playbooks/diagnostics/inventorier.yml`.
+
+[Architecture](index.md) · [Documentation du homelab](../index.md)

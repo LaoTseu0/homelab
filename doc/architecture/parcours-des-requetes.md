@@ -1,3 +1,10 @@
+---
+id: architecture.parcours-des-requetes
+type: explanation
+domain: architecture
+status: current
+---
+
 # Parcours des requêtes
 
 Ce document décrit comment une requête traverse le homelab, de l’interface jusqu’au modèle. Les raisons de cette répartition sont dans la [décision 002](../decisions/002-repartition-des-roles.md). Les machines, les réseaux et les ports sont dans [Topologie logique](topologie-logique.md) et [Réseau](reseau.md).
@@ -134,3 +141,7 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 - L’accès du harness au second cerveau : clone Git ou montage Samba.
 - L’agent de conversation actuellement configuré dans Home Assistant.
 - Le comportement du harness quand `lab-forge` ne répond pas.
+
+**Pour vérifier** — `ansible/host_vars/lab-studio.yml`, `ansible/host_vars/lab-forge.yml`.
+
+[Architecture](index.md) · [Documentation du homelab](../index.md)

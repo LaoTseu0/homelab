@@ -1,3 +1,10 @@
+---
+id: projets.pipeline-ci-cd
+type: explanation
+domain: projets
+status: proposed
+---
+
 # Projet : pipeline CI/CD
 
 ## Point de départ dans l’infrastructure actuelle
@@ -71,10 +78,12 @@ Kubernetes et GitOps sont des options d’architecture. Une entreprise peut éga
 | Environnements | Pas de recette séparée identifiée | Instance de test avec ports, volumes et données distincts | Séparation des environnements, des données et des accès ; recette représentative |
 | Déploiement | Playbooks Ansible et Compose | Déploiement ciblé, sérialisé, avec contrôles applicatifs | Automatisation contrôlée ; stratégies limitant les interruptions selon les exigences |
 | Secrets et accès | SSH, sudo, Ansible Vault et comptes du registry | Secrets fournis au runner et droits distincts par étape | Identités dédiées, moindre privilège, rotation et audit des accès |
-| Exploitation | Pas de supervision ; retour au digest précédent documenté | Résultat du déploiement, métriques et retour arrière testé | Alertes, suivi des incidents, objectifs de disponibilité et procédures de reprise |
+| Exploitation | Métriques dans Prometheus et Grafana, sans règles d’alerte ([décision 004](../decisions/004-metriques.md)) ; retour au digest précédent documenté | Résultat du déploiement, métriques et retour arrière testé | Alertes, suivi des incidents, objectifs de disponibilité et procédures de reprise |
 | Sauvegardes | Procédure actuelle et test de restauration encore à définir | Sauvegarder Git, registry et données ; tester la restauration | Rétention et restauration validées selon les pertes et délais acceptables |
 | Infrastructure | Ansible pour les hôtes et Compose pour les services | Pipelines adaptés aux fichiers modifiés | Terraform si pertinent pour les ressources ; Ansible pour la configuration ; moteur de déploiement adapté |
 
 Le premier écart à combler est l’automatisation vérifiable de la livraison : tests à chaque changement, image identifiable, déploiement contrôlé et reprise testée. Terraform deviendrait utile pour provisionner des ressources supplémentaires ; Kubernetes répondrait à d’autres besoins de gestion des applications. Aucun des deux n’est un préalable à ce pipeline local.
 
 Références complémentaires : [intégration continue avec GitHub Actions](https://docs.github.com/en/actions/get-started/continuous-integration), [déploiement continu](https://docs.github.com/en/actions/get-started/continuous-deployment), [utilisation de Compose en production](https://docs.docker.com/compose/how-tos/production/).
+
+[Projets](index.md) · [Documentation du homelab](../index.md)

@@ -1,6 +1,13 @@
+---
+id: decisions.006-moteur-llm-de-lab-forge
+type: decision
+domain: decisions
+status: accepted
+---
+
 # 006 — Servir les modèles de `lab-forge` avec llama.cpp
 
-**Statut :** expérimental. Déployé le 5 décembre 2026 ; premières mesures dans le [projet IA locale](../projets/ia-locale.md#premières-mesures). Le modèle sera réévalué au terme du plan de mesure.
+**Statut :** expérimental. Déployé le 5 décembre 2026 ; premières mesures dans le [comparatif des configurations](../benchmark/comparatif.md). Le modèle sera réévalué au terme du plan de mesure.
 **Date :** décembre 2026.
 
 ## Contexte
@@ -10,7 +17,18 @@
 - Le premier modèle visé, Qwen4-35B-A3B, est sorti le 4 décembre 2026. Il porte une table d’embeddings n-gram d’environ 11 Go (en 4 bits) qu’il faut laisser hors de la VRAM. llama.cpp le prend en charge depuis le build b12969 du 3 décembre. Le tag par défaut d’Ollama ne tient pas dans 24 Go.
 - Le seul accès Internet du Homelab passe par le Wi-Fi du Pi 4. Télécharger un GGUF de 30 à 60 Go prend longtemps et sature cet accès pendant tout le transfert.
 
-## Décision
+## Options examinées
+
+- **Ollama comme seul moteur de `lab-forge`** : impossible de placer la table n-gram ni les experts, pas de cache d’experts ni de MTP, et le tag par défaut ne tient pas dans 24 Go. Le modèle n’est pas non plus fixé par une révision précise.
+- **Retirer Ollama de `lab-forge`** : on perdrait l’essai rapide d’un modèle de sa bibliothèque, alors qu’Ollama arrêté ne coûte rien.
+- **Les deux moteurs démarrés en permanence** : un modèle chargé par Ollama empêche llama-server de démarrer avec toutes ses couches sur le GPU, et un llama-server qui occupe la carte fait déborder Ollama sur le CPU, sans erreur visible.
+- **vLLM ou SGLang** : ils sont utiles pour servir beaucoup de requêtes en parallèle, mais le modèle doit tenir entièrement en VRAM, sans répartition fine avec la RAM. Avec un seul utilisateur, ce gain ne sert pas. À revoir si le harness lance des sous-agents en parallèle.
+- **Télécharger avec `-hf` au démarrage du conteneur** : le fichier n’est pas fixé par un commit, un republish d’Unsloth change le modèle sans prévenir, et le démarrage dépend de Hugging Face. Le projecteur vision peut aussi être chargé et prendre de la VRAM pour rien.
+- **Télécharger pendant un run ordinaire avec `get_url` et sa somme de contrôle** : le premier run et chaque changement de modèle bloquent le déploiement et saturent la passerelle. De plus, `get_url` recalcule la somme du fichier existant à chaque run, soit 30 à 60 Go relus.
+- **Un miroir des modèles sur le NAS** : il éviterait de repasser par la passerelle après une réinstallation de `lab-forge`, mais les essais des prochaines semaines rempliraient le NVMe de 1 To. À reconsidérer avec un NVMe plus grand.
+- **Une image sur un tag flottant** (`server-cuda`) : le build changerait à chaque redéploiement, alors que le support de Qwen4 exige un build précis.
+
+## Choix et motif
 
 - **llama.cpp (`llama-server`) devient le moteur principal de `lab-forge`.** Ollama y reste comme bac à sable, pour essayer en quelques minutes un modèle de sa bibliothèque avant de décider s’il mérite un déploiement sous llama.cpp. Les deux exposent l’API de la décision 002, `/v1/chat/completions` compatible OpenAI : un client ne change que l’adresse et le nom du modèle. Sur `lab-studio`, Ollama reste le moteur de la RTX 2060, toujours démarré.
 - **Sur `lab-forge`, les moteurs sont installés mais ne tournent pas en permanence.** Ansible dépose les fichiers Compose et télécharge les images, sans démarrer les services. Un service déjà démarré est recréé pour appliquer sa nouvelle configuration. Le moteur nécessaire est démarré au besoin, **jamais les deux en même temps** : à la main pour l’instant, puis par le service de gestion de la VRAM prévu pour Haru.
@@ -31,17 +49,6 @@
   - décodage spéculatif par la couche MTP du modèle, piloté par la variable `llama_server_mtp`. Activé au premier démarrage pour valider l’ensemble, puis désactivé pour mesurer la vitesse de base.
 - **Une variable `llama_server_extra_args`** permet d’essayer des options depuis `host_vars`, sans modifier le modèle Compose.
 
-## Alternatives écartées
-
-- **Ollama comme seul moteur de `lab-forge`** : impossible de placer la table n-gram ni les experts, pas de cache d’experts ni de MTP, et le tag par défaut ne tient pas dans 24 Go. Le modèle n’est pas non plus fixé par une révision précise.
-- **Retirer Ollama de `lab-forge`** : on perdrait l’essai rapide d’un modèle de sa bibliothèque, alors qu’Ollama arrêté ne coûte rien.
-- **Les deux moteurs démarrés en permanence** : un modèle chargé par Ollama empêche llama-server de démarrer avec toutes ses couches sur le GPU, et un llama-server qui occupe la carte fait déborder Ollama sur le CPU, sans erreur visible.
-- **vLLM ou SGLang** : ils sont utiles pour servir beaucoup de requêtes en parallèle, mais le modèle doit tenir entièrement en VRAM, sans répartition fine avec la RAM. Avec un seul utilisateur, ce gain ne sert pas. À revoir si le harness lance des sous-agents en parallèle.
-- **Télécharger avec `-hf` au démarrage du conteneur** : le fichier n’est pas fixé par un commit, un republish d’Unsloth change le modèle sans prévenir, et le démarrage dépend de Hugging Face. Le projecteur vision peut aussi être chargé et prendre de la VRAM pour rien.
-- **Télécharger pendant un run ordinaire avec `get_url` et sa somme de contrôle** : le premier run et chaque changement de modèle bloquent le déploiement et saturent la passerelle. De plus, `get_url` recalcule la somme du fichier existant à chaque run, soit 30 à 60 Go relus.
-- **Un miroir des modèles sur le NAS** : il éviterait de repasser par la passerelle après une réinstallation de `lab-forge`, mais les essais des prochaines semaines rempliraient le NVMe de 1 To. À reconsidérer avec un NVMe plus grand.
-- **Une image sur un tag flottant** (`server-cuda`) : le build changerait à chaque redéploiement, alors que le support de Qwen4 exige un build précis.
-
 ## Compromis acceptés pour l’instant
 
 - **Aucune authentification** sur l’API, comme pour Ollama (décisions [002](002-repartition-des-roles.md) et [005](005-wifi-du-homelab.md)). Tout le réseau Homelab peut l’appeler, et l’interface web intégrée à llama-server aussi.
@@ -56,13 +63,12 @@
 
 - Le playbook de `lab-forge` reçoit le rôle `llama_server` après `registry_client`, et garde le rôle `ollama`.
 - Le rôle `ollama` reçoit une variable qui décide s’il démarre le service : vraie par défaut, pour `lab-studio`, et fausse sur `lab-forge`. Le conteneur Ollama qui tourne aujourd’hui sur `lab-forge` est arrêté une fois à la main.
-- Basculer d’un moteur à l’autre, à la main :
-  1. arrêter le moteur actif : `docker compose -p ollama stop` ou `docker compose -p llama-server stop` ;
-  2. vérifier que la VRAM est libre : `nvidia-smi --query-gpu=memory.used --format=csv` ;
-  3. démarrer l’autre depuis son dossier : `docker compose up -d` dans `/srv/compose/llama-server` ou `/srv/compose/ollama`.
-
-  Avec `restart: unless-stopped`, seul le moteur qui tournait avant un redémarrage de la machine repart.
+- La bascule d’un moteur à l’autre se fait à la main, en arrêtant le moteur actif avant de démarrer l’autre : [Basculer d’un moteur à l’autre](../exploitation/moteurs-de-lab-forge.md#basculer-dun-moteur-à-lautre).
 - Prometheus reçoit une cible `/metrics` (job `llm`) par machine qui déclare `llama_server_image`, comme le playbook, qui saute le rôle tant que l’image n’est pas publiée. Le [playbook de vérification](../../ansible/playbooks/diagnostics/verifier.yml) contrôle `/health` des moteurs démarrés, signale les moteurs arrêtés sans les compter comme une panne, et échoue si Ollama et llama-server tournent ensemble sur une machine.
 - Au déploiement, [Services](../architecture/services.md), [Réseau](../architecture/reseau.md) (port 8080) et [Parcours des requêtes](../architecture/parcours-des-requetes.md) sont mis à jour.
-- Changer de modèle : modifier le dépôt, le commit, les fichiers et leurs sommes dans `host_vars`, lancer `ansible-playbook playbooks/lab-forge.yml --ask-vault-pass --tags llama_server -e llama_server_download=true`, puis rejouer le rôle sans `-e`. Les procédures sont dans [Moteurs de lab-forge](../exploitation/moteurs-de-lab-forge.md).
+- Changer de modèle passe par les variables, un run de téléchargement explicite, puis un run ordinaire : [Changer de modèle ou de quant](../exploitation/moteurs-de-lab-forge.md#changer-de-modèle-ou-de-quant).
 - Le rôle `ollama` télécharge encore ses modèles pendant le run (`ollama pull`). C’est acceptable pour les petits modèles de `lab-studio`, mais la même règle pourra lui être appliquée.
+
+**Pour vérifier** — `ansible/roles/llama_server/tasks/main.yml`, `ansible/host_vars/lab-forge.yml`.
+
+[Décisions](index.md) · [Documentation du homelab](../index.md)

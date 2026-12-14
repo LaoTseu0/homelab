@@ -1,3 +1,10 @@
+---
+id: benchmark.comparatif
+type: reference
+domain: benchmark
+status: current
+---
+
 # Comparatif des configurations LLM
 
 Mesures relevées à la main, une section par configuration. Une configuration est un modèle, un quant et un jeu de réglages de llama-server ; ses valeurs sont celles des [variables de lab-forge](../../ansible/host_vars/lab-forge.yml) au moment de la mesure.
@@ -12,7 +19,7 @@ Comment relever chaque mesure :
 
 | Config | Modèle et quant | Contexte | MTP | VRAM au repos | VRAM à contexte plein | Génération (tokens/s) | Lecture du prompt (tokens/s) | Remarque |
 |---|---|---|---|---|---|---|---|---|
-| A | Qwen4-35B-A3B UD-IQ4_XS | 32 768 | oui | | 20,6 Go à 26k tokens | ~190 | | Premier démarrage, 5 décembre 2026 |
+| A | Qwen4-35B-A3B UD-IQ4_XS | 32 768 | oui | | | ~190 | | Premier démarrage, 5 décembre 2026. 20,6 Go à ~11k tokens |
 | B | Qwen4-35B-A3B UD-IQ4_XS | 65 536 | oui | | | | | |
 | C | Qwen4-35B-A3B UD-IQ4_XS | 131 072 | oui | 23,5 Go | | ~165 | | 6 décembre 2026 |
 
@@ -24,8 +31,10 @@ Comment relever chaque mesure :
 
 | Mesure | Contexte utilisé | Valeur | Remarque |
 |---|---|---|---|
+| Démarrage | | Validé | Modèle chargé, `/health` à 200, interface web et API `/v1` joignables depuis le PC admin |
 | Génération | ~11k | ~190 tokens/s | Questions complexes, mode thinking |
-| VRAM | ~11k | 20,6 Go sur 24 | |
+| VRAM | ~11k | 20,6 Go sur 24 | La table n-gram reste en RAM |
+| Qualité de mise en forme | | Très bonne | Impression, pas une mesure : chapitrage, tableaux et schémas bien choisis selon la question |
 
 ## Config B — Qwen4-35B-A3B, 64k, MTP
 
@@ -55,3 +64,7 @@ Comment relever chaque mesure :
 | VRAM | ~128k | | Contexte plein |
 | Génération | | ~165 tokens/s | Contre ~190 en config A |
 | Lecture du prompt | | | |
+
+**Pour vérifier** — `ansible/host_vars/lab-forge.yml`.
+
+[Documentation du homelab](../index.md)

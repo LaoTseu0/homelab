@@ -1,8 +1,15 @@
+---
+id: projets.assistant-vocal
+type: explanation
+domain: projets
+status: proposed
+---
+
 # Projet : assistant vocal
 
 **Statut :** brainstorm en cours. Rien n'est déployé, et les autres documents ne sont pas encore mis à jour.
 
-## Décision retenue : le harness pilote la boucle vocale
+## Piste retenue : le harness pilote la boucle vocale
 
 La voix arrive au harness. Il la transcrit, identifie qui parle, puis un routeur rapide choisit l'un des trois chemins : discussion, domotique ou travail. Home Assistant ne sert plus que d'exécuteur des actions domotiques, appelé par un connecteur du harness.
 
@@ -52,3 +59,5 @@ Les trois chemins utilisent d'abord la même chaîne classique, avec le même ST
 - L'identification du locuteur et les permissions.
 - La latence et le confort de conversation.
 - Le nettoyage de la doc et de l'existant sur `lab-studio`.
+
+[Projets](index.md) · [Documentation du homelab](../index.md)

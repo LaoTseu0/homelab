@@ -1,3 +1,10 @@
+---
+id: projets.virtualisation
+type: explanation
+domain: projets
+status: proposed
+---
+
 # Projet : machines virtuelles
 
 Ce document explique pourquoi l’infrastructure actuelle n’utilise pas de VM pour ses services, ce qu’elles apporteraient et comment les introduire. Rien n’est encore mis en œuvre. Le poste d’administration utilise déjà une VM légère : WSL 2, qui exécute Ansible.
@@ -30,7 +37,7 @@ Les coûts : RAM et disque réservés, un OS de plus à mettre à jour par VM et
 
 ## Cible proposée
 
-Garder la production telle quelle et installer **Proxmox sur la seconde tour**. D’après le relevé du 28 novembre 2026 dans [Machines](../architecture/machines.md#seconde-tour--lab-forge), son matériel s’y prête : Ryzen 9 7900X avec AMD-V, 64 Go de RAM, NVMe de 4 To. Sa RTX 4090 de 24 Gio pourrait être confiée à une VM par passthrough : AMD-Vi est détecté, les groupes IOMMU restent à vérifier. La tour porte depuis le 28 novembre 2026 un Ubuntu Server neuf, nommé `lab-forge`, que Proxmox remplacerait.
+Garder la production telle quelle et installer **Proxmox sur la seconde tour**. D’après le relevé du 28 novembre 2026 dans [Machines](../architecture/machines.md#seconde-tour--lab-forge), son matériel s’y prête : virtualisation AMD-V disponible, RAM et stockage suffisants pour plusieurs VM. Sa RTX 4090 pourrait être confiée à une VM par passthrough : AMD-Vi est détecté, les groupes IOMMU restent à vérifier. La tour porte depuis le 28 novembre 2026 un Ubuntu Server neuf, nommé `lab-forge`, que Proxmox remplacerait.
 
 | VM | Rôle | Limite |
 |---|---|---|
@@ -47,3 +54,5 @@ Garder la production telle quelle et installer **Proxmox sur la seconde tour**. 
 5. Faire passer chaque changement important par la recette avant la production.
 6. Brancher cette recette sur le futur [pipeline CI/CD](pipeline-ci-cd.md).
 7. Monter ensuite le cluster k3s d’apprentissage.
+
+[Projets](index.md) · [Documentation du homelab](../index.md)

@@ -1,3 +1,10 @@
+---
+id: architecture.volumes
+type: reference
+domain: architecture
+status: current
+---
+
 # Volumes
 
 Chaque machine a son propre `/srv` : c’est l’emplacement prévu par Linux pour les données des services de la machine. Les `/srv` du NAS, de `lab-studio` et de `lab-forge` sont donc trois dossiers distincts, sur trois disques différents. Le matériel de stockage est décrit dans [Machines](machines.md).
@@ -67,7 +74,7 @@ Toutes les données du NAS sont sur le NVMe monté sur `/srv`.
 | `/srv/appdata/registry` | Images publiées | `root`, `0755` | rôle registry |
 | `/srv/compose/prometheus` | Projet Compose `prometheus` : `compose.yml` et ses sauvegardes | `root`, `0755` | [rôle prometheus](../../ansible/roles/prometheus/tasks/main.yml) |
 | `/srv/prometheus` | `prometheus.yml` généré depuis l’inventaire, et ses sauvegardes. Monté en lecture seule sur `/etc/prometheus` | `root`, `0755` | rôle prometheus |
-| `/srv/appdata/prometheus` | Base de séries temporelles, montée sur `/prometheus`. Rétention de 90 jours, 20 Go au plus | `nobody` (65534), `0755` | rôle prometheus |
+| `/srv/appdata/prometheus` | Base de séries temporelles, montée sur `/prometheus`. Rétention de 90 jours (`prometheus_retention_time`), 20 Go au plus (`prometheus_retention_size`) | `nobody` (65534), `0755` | rôle prometheus |
 | `/srv/compose/grafana` | Projet Compose `grafana` : `compose.yml` et ses sauvegardes | `root`, `0755` | [rôle grafana](../../ansible/roles/grafana/tasks/main.yml) |
 | `/srv/grafana/provisioning` | Source de données Prometheus et fournisseur de tableaux de bord. Monté en lecture seule | `root`, `0755` | rôle grafana |
 | `/srv/grafana/dashboards` | Tableaux de bord JSON copiés du dépôt. Monté en lecture seule | `root`, `0755` | rôle grafana |
@@ -113,3 +120,7 @@ Les anciens modèles restent dans `/srv/models/llama` : le rôle ne supprime rie
 Ansible crée les dossiers de données s’ils manquent, mais ne modifie pas leurs droits : les conteneurs y écrivent avec leurs propres comptes. Seuls les dossiers sous `/srv/compose`, qui ne contiennent que la configuration Compose, reçoivent des droits fixés.
 
 Le volume `ollama` est stocké dans le dossier de données de Docker, à son emplacement par défaut, `/var/lib/docker` : le rôle Docker de la tour ne le déplace pas. Avant chaque déploiement, les rôles `ollama` et `home_assistant` vérifient que les conteneurs existants appartiennent bien à leur projet Compose et utilisent les mêmes dossiers ou volumes de données. Ils s’arrêtent en cas d’écart.
+
+**Pour vérifier** — `ansible/roles/data_disk/tasks/main.yml`, `ansible/roles/docker/tasks/main.yml`, `ansible/playbooks/diagnostics/lire-nas.yml`.
+
+[Architecture](index.md) · [Documentation du homelab](../index.md)

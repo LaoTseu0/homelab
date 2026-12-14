@@ -1,3 +1,10 @@
+---
+id: architecture.reseau
+type: reference
+domain: architecture
+status: current
+---
+
 # Réseau
 
 Les schémas des branchements et des échanges sont dans [Topologie physique](topologie-physique.md) et [Topologie logique](topologie-logique.md).
@@ -6,17 +13,17 @@ Les schémas des branchements et des échanges sont dans [Topologie physique](to
 
 La Bbox fournit l’accès Internet et le DHCP côté Maison. Le profil NetworkManager `homelab-lan` du Pi 4 utilise `ipv4.method shared` sur `eth0`. Le Pi 4 fournit le DHCP, le relais DNS et le NAT IPv4 côté Homelab. Les échanges entre les machines du Homelab passent directement par le switch.
 
-| Machine                    | Interface      | Adresse           | Attribution                                                  |
-| -------------------------- | -------------- | ----------------- | ------------------------------------------------------------ |
-| Pi 4                       | `wlan0`        | `192.168.1.84`    | Dernier bail Bbox observé                                    |
-| Pi 4                       | `eth0`         | `192.168.50.1/24` | IP fixe                                                      |
-| NAS                        | `eth0`         | `192.168.50.198`  | Réservation DHCP, MAC `2c:cf:67:1e:b3:4b`                    |
-| PC admin                   | Ethernet       | `192.168.50.68`   | Réservation DHCP, MAC `08:bf:b8:2d:d1:e4`                    |
-| `lab-studio`               | `enp4s0`       | `192.168.50.252`  | Réservation DHCP, MAC `04:d9:f5:88:87:0c`                    |
-| `lab-forge`                | `enp12s0`      | `192.168.50.135`  | Réservation DHCP, MAC `d8:43:ae:ba:d9:32`                    |
-| Switch TL-SG108PE          | Administration | `192.168.50.232`  | Réservation DHCP, MAC TP-Link `30:68:93:1e:1a:54`            |
-| Point d’accès RT-AX86U Pro | Port WAN       | `192.168.50.119`  | Réservation DHCP, MAC `60:cf:84:58:22:08`                    |
-| Satellite vocal            | Wi-Fi          | `192.168.50.222`  | Bail dynamique du Pi 4, non réservé. MAC `68:ee:8f:50:b2:c8` |
+| Machine | Interface | Adresse | Nom DNS | Attribution |
+| --- | --- | --- | --- | --- |
+| Pi 4 | `wlan0` | `192.168.1.84` | — | Dernier bail Bbox observé |
+| Pi 4 | `eth0` | `192.168.50.1/24` | `lab-1` | IP fixe, publiée par `host-record` |
+| NAS | `eth0` | `192.168.50.198` | `nas` | Réservation DHCP (`dhcp-host`), MAC `2c:cf:67:1e:b3:4b` |
+| PC admin | Ethernet | `192.168.50.68` | `pc-admin` | Réservation DHCP (`dhcp-host`), MAC `08:bf:b8:2d:d1:e4` |
+| `lab-studio` | `enp4s0` | `192.168.50.252` | `lab-studio` | Réservation DHCP (`dhcp-host`), MAC `04:d9:f5:88:87:0c` |
+| `lab-forge` | `enp12s0` | `192.168.50.135` | `lab-forge` | Réservation DHCP (`dhcp-host`), MAC `d8:43:ae:ba:d9:32` |
+| Switch TL-SG108PE | Administration | `192.168.50.232` | `switch` | Réservation DHCP (`dhcp-host`), MAC TP-Link `30:68:93:1e:1a:54` |
+| Point d’accès RT-AX86U Pro | Port WAN | `192.168.50.119` | `ap-wifi` | Réservation DHCP (`dhcp-host`), MAC `60:cf:84:58:22:08` |
+| Satellite vocal | Wi-Fi | `192.168.50.222` | — | Bail dynamique du Pi 4, non réservé. MAC `68:ee:8f:50:b2:c8` |
 
 ### Wi-Fi du Homelab
 
@@ -43,23 +50,13 @@ Toutes les adresses de ce tableau sont définies une seule fois, dans les [varia
 
 ### Noms publiés par dnsmasq
 
-Le dnsmasq du Pi 4 publie ces noms. Chacun répond en nom court et en nom complet :
-
-| Nom complet            | Nom court    | Adresse          | Origine dans `homelab.conf` |
-| ---------------------- | ------------ | ---------------- | --------------------------- |
-| `lab-1.home.arpa`      | `lab-1`      | `192.168.50.1`   | `host-record` (IP fixe)     |
-| `nas.home.arpa`        | `nas`        | `192.168.50.198` | `dhcp-host` (réservation)   |
-| `lab-studio.home.arpa` | `lab-studio` | `192.168.50.252` | `dhcp-host` (réservation)   |
-| `lab-forge.home.arpa`  | `lab-forge`  | `192.168.50.135` | `dhcp-host` (réservation)   |
-| `pc-admin.home.arpa`   | `pc-admin`   | `192.168.50.68`  | `dhcp-host` (réservation)   |
-| `switch.home.arpa`     | `switch`     | `192.168.50.232` | `dhcp-host` (réservation)   |
-| `ap-wifi.home.arpa`    | `ap-wifi`    | `192.168.50.119` | `dhcp-host` (réservation)   |
+Le dnsmasq du Pi 4 publie les noms de la colonne « Nom DNS » de l’[adressage](#adressage). Chacun répond en nom court et en nom complet, par exemple `nas` et `nas.home.arpa`.
 
 - **Le nom d’une réservation n’existe qu’une fois le bail pris.** dnsmasq ne publie un nom `dhcp-host` qu’une fois que la machine a reçu son adresse du Pi 4. Seul `lab-1`, déclaré par `host-record`, répond sans condition.
-- **Tout le reste de `home.arpa` répond « n’existe pas ».** À cause de `local=/home.arpa/`, un nom absent de ce tableau n’est jamais transmis à la Bbox.
-- **Les baux dynamiques ne sont pas dans ce tableau.** Une machine sans réservation, comme le satellite vocal, n’est publiée que sous le nom qu’elle envoie elle-même dans sa demande DHCP, quand elle en envoie un.
+- **Tout le reste de `home.arpa` répond « n’existe pas ».** À cause de `local=/home.arpa/`, un nom absent de l’adressage n’est jamais transmis à la Bbox.
+- **Les baux dynamiques n’ont pas de nom DNS dans l’adressage.** Une machine sans réservation, comme le satellite vocal, n’est publiée que sous le nom qu’elle envoie elle-même dans sa demande DHCP, quand elle en envoie un.
 
-Pour publier une nouvelle machine, ajouter une entrée à `dnsmasq_lan_reservations` (ou `dnsmasq_lan_host_records` pour une IP fixe) dans les [variables du Pi 4](../../ansible/host_vars/lab-1.yml), puis rejouer le playbook `lab-1`. Ce tableau décrit la configuration du dépôt. Il n’a pas été comparé au dnsmasq en service.
+Pour publier une nouvelle machine, ajouter une entrée à `dnsmasq_lan_reservations` (ou `dnsmasq_lan_host_records` pour une IP fixe) dans les [variables du Pi 4](../../ansible/host_vars/lab-1.yml), puis rejouer le playbook `lab-1`. Les noms de l’adressage décrivent la configuration du dépôt. Ils n’ont pas été comparés au dnsmasq en service.
 
 ## Flux
 
@@ -70,6 +67,8 @@ Pour publier une nouvelle machine, ajouter une entrée à `dnsmasq_lan_reservati
 | Pi 4, côté Bbox | 445/TCP | HAProxy filtre les deux IP source autorisées puis transmet au NAS |
 | NAS | 22/TCP | Administration via l’alias SSH `pinas` et accès Git de `lab-studio` via `agent0` |
 | NAS | 445/TCP | Samba. Accès direct depuis le PC admin, accès des téléphones via le Pi 4 |
+| NAS | 139/TCP, 137-138/UDP | NetBIOS de Samba : `smbd` et `nmbd`, actifs avec les réglages par défaut de Debian |
+| NAS, Pi 4 | 5353/UDP | mDNS d’avahi-daemon, installé avec Raspberry Pi OS, sans rôle Ansible |
 | NAS | 5000/TCP, TLS | Registry de publication. Le compte `publisher` peut publier et lire les images |
 | NAS | 5001/TCP, TLS | Registry de téléchargement. Lecture confirmée depuis `lab-studio` |
 | `lab-studio` | 22/TCP | Administration SSH depuis le PC admin via l’alias SSH `lab-studio` |
@@ -77,6 +76,7 @@ Pour publier une nouvelle machine, ajouter une entrée à `dnsmasq_lan_reservati
 | `lab-studio` | 8123/TCP | Interface Home Assistant. Accès depuis le PC admin via `http://192.168.50.252:8123` |
 | `lab-studio` | 11434/TCP | API Ollama, publiée par Compose |
 | `lab-studio` | 10200, 10300, 10400/TCP | Piper, Whisper et openWakeWord, publiés par Compose |
+| `lab-studio` | 10700/TCP | wyoming-satellite, ancien satellite USB. Service désactivé (`wyoming_satellite_active: false`) |
 | `lab-forge`, adresse Homelab | 8080/TCP | llama-server : API compatible OpenAI (`/v1`), interface web de chat, `/health` et `/metrics` lu par Prometheus. Démarré au besoin, sans authentification. Accès confirmé depuis le PC admin le 5 décembre 2026 |
 | `lab-forge` | 11434/TCP | API Ollama, publiée par Compose. Bac à sable démarré au besoin, jamais en même temps que llama-server |
 | Les quatre machines, adresse Homelab | 9100/TCP | Métriques de node_exporter, lues par Prometheus. Sur le Pi 4, écoute sur `eth0` seulement, jamais côté Bbox. Voir la [décision 004](../decisions/004-metriques.md) |
@@ -94,3 +94,7 @@ Ce tableau décrit les flux configurés et les accès confirmés. Les ports publ
 | Océane | `192.168.1.127` | `smb://192.168.1.84/Oceane` | `oce` |
 
 Samba vérifie les comptes et les droits sur les partages. Depuis Windows sur le réseau Homelab, l’accès direct à `\\192.168.50.198\antho` est confirmé. L’écoute du relais a été vérifiée. Les tests d’ouverture depuis les deux téléphones et de refus depuis un troisième appareil restent à consigner.
+
+**Pour vérifier** — `ansible/group_vars/all/main.yml`, `ansible/host_vars/lab-1.yml`, `ansible/roles/dnsmasq_lan/templates/homelab.conf.j2`.
+
+[Architecture](index.md) · [Documentation du homelab](../index.md)
