@@ -1,10 +1,10 @@
 # Point d'entrée global : applique le playbook de chaque machine, dans l'ordre.
 # Lancement depuis ansible/ : ansible-playbook site.yml --ask-vault-pass
 
-- name: Configurer le NAS # Doit passer en premier : le registry sert les images de lab-studio.
+- name: Configurer le NAS # Doit passer en premier : le registry sert les images du NAS lui-même, de lab-studio et de lab-forge.
   ansible.builtin.import_playbook: playbooks/nas.yml # Inclut le playbook du NAS.
 
-- name: Configurer la passerelle # Relais SMB du réseau Maison.
+- name: Configurer la passerelle # DHCP et DNS du Homelab, relais SMB du réseau Maison, métriques système.
   ansible.builtin.import_playbook: playbooks/lab-1.yml # Inclut le playbook du Pi 4.
 
 - name: Configurer lab-studio # Tour GPU.

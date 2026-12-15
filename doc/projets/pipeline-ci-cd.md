@@ -9,7 +9,7 @@ status: proposed
 
 ## Point de départ dans l’infrastructure actuelle
 
-Le dépôt décrit une administration depuis le PC Windows, avec Ansible exécuté dans Ubuntu sous WSL. Ansible configure les hôtes Linux par SSH et déploie les services Docker Compose. Le NAS Pi 5 héberge des dépôts Git et un registry privé avec des accès distincts pour la publication et le téléchargement des images. La tour `lab-studio` exécute les applications.
+Le dépôt décrit une administration depuis le PC Windows, avec Ansible exécuté dans Ubuntu sous WSL. Ansible configure les hôtes Linux par SSH et déploie les services Docker Compose. Le NAS Pi 5 héberge des dépôts Git et un registry privé avec des accès distincts pour la publication et le téléchargement des images. La tour `lab-studio` exécute les applications, et `lab-forge` le moteur LLM.
 
 La [procédure de publication](../exploitation/publier-une-image.md) prévoit déjà de publier une image, de relever son digest, de mettre à jour les variables Ansible puis de redéployer. Le digest identifie précisément le contenu de l’image. C’est une bonne base pour automatiser les livraisons et retrouver une version précédente.
 

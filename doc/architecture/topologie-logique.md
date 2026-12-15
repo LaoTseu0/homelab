@@ -43,11 +43,15 @@ flowchart TD
     admin -->|"SSH Ansible et SMB direct"| nas
     admin -->|"SSH Ansible"| passerelle
     admin -->|"SSH Ansible et interfaces web"| studio
-    admin -->|"SSH"| forge
+    admin -->|"SSH Ansible et API LLM"| forge
     studio -->|"Git sur SSH et pull du registry en TLS"| nas
+    forge -->|"Pull du registry en TLS"| nas
+    nas -->|"Prometheus · métriques 9100, 9835"| studio
+    nas -->|"Prometheus · métriques 9100, 9835, 8080"| forge
+    nas -->|"Prometheus · métriques 9100"| passerelle
 ```
 
-Le Pi 4 fournit aussi le DHCP du Homelab. Pour le SMB relayé, HAProxy vérifie l’adresse source et Samba vérifie ensuite le compte et les droits du partage. Le registry du NAS dispose d’un point d’accès de publication et d’un point d’accès de lecture. Tous deux utilisent le même stockage d’images.
+Le Pi 4 fournit aussi le DHCP du Homelab. Pour le SMB relayé, HAProxy vérifie l’adresse source et Samba vérifie ensuite le compte et les droits du partage. Le registry du NAS dispose d’un point d’accès de publication et d’un point d’accès de lecture. Tous deux utilisent le même stockage d’images. Le NAS télécharge aussi les images de Prometheus et de Grafana depuis son propre registry. Prometheus, sur le NAS, lit les métriques des quatre machines : node_exporter (9100) partout, les GPU (9835) sur les deux tours et llama-server (8080) sur `lab-forge`.
 
 ## Services sur lab-studio
 
@@ -64,6 +68,6 @@ Les flèches indiquent quel composant initie chaque échange. Ce schéma décrit
 
 Les sous-réseaux, les adresses IP et les ports sont détaillés dans [Réseau](reseau.md).
 
-**Pour vérifier** — `ansible/roles/haproxy/templates/haproxy-samba.cfg.j2`, `ansible/roles/home_assistant/templates/compose.yml.j2`.
+**Pour vérifier** — `ansible/roles/haproxy/templates/haproxy-samba.cfg.j2`, `ansible/roles/home_assistant/templates/compose.yml.j2`, `ansible/roles/prometheus/templates/prometheus.yml.j2`.
 
 [Architecture](index.md) · [Documentation du homelab](../index.md)

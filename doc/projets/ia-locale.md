@@ -145,7 +145,7 @@ llama-server est lancé sans `--model`, avec un dossier de modèles ou un fichie
 2. **Vitesse de base sans MTP**, puis avec MTP, en thinking (`temp 1.0`) et sans (`temp 0.7`). Le gain de MTP baisse quand la température monte. La première requête après un démarrage sert de chauffe et ne compte pas.
 3. **Divergence KL** de IQ3_XXS, IQ4_XS, Q4_K_XL et Q6_K par rapport à Q8_0, sur un corpus de texte français sans données personnelles (`llama-perplexity --kl-divergence`).
 4. **Appels d’outils réels** : 20 à 30 appels (Home Assistant, opérations sur le vault), en comptant les JSON invalides.
-5. **Contexte** : passer de 32k à 64k et relever la VRAM. Ne pas quantifier le cache KV avant d’avoir vérifié que llama.cpp le gère sur les couches à attention linéaire.
+5. **Contexte** : passer de 32k à 64k, puis à 128k, et relever la VRAM à contexte plein. Le code est à 128k depuis le 6 décembre 2026 (config C), sans mesure à 64k (config B vide). Ne pas quantifier le cache KV avant d’avoir vérifié que llama.cpp le gère sur les couches à attention linéaire.
 6. **Nuit** : Qwen4-35B en Q8_0 contre Flash-Next en ~3 bits, sur 20 à 30 tâches de second cerveau, avec et sans passe de vérification.
 
 ### Premières mesures
@@ -155,7 +155,7 @@ Les valeurs relevées sont dans le [comparatif des configurations](../benchmark/
 Ce qu’on en tire pour la suite :
 
 - **La vitesse dépasse largement le besoin interactif.** Reste à mesurer la part de MTP : même série de questions avec `llama_server_mtp: false` (étape 2).
-- **La marge de VRAM est d’environ 3,4 Go** à 11k tokens. Le passage à 64k (étape 5) semble possible, mais doit être mesuré à contexte plein, pas à 11k.
+- **La marge de VRAM est d’environ 3,4 Go** à 11k tokens. Le passage à 64k (étape 5) semblait possible. Le contexte est passé depuis à 128k : la VRAM reste à mesurer à contexte plein, pas à 11k.
 - **La qualité de mise en forme est une impression, pas une mesure.** Les étapes 3 et 4 (divergence KL, appels d’outils) restent nécessaires avant d’en faire le modèle des tâches du harness.
 
 ## Modèle frontière : Claude Code comme exécuteur de tâches

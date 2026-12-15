@@ -17,7 +17,7 @@ Les rôles `nas` et `lab-studio` portaient le nom d’une machine et mélangeaie
 ## Options examinées
 
 - **Rôles profils dédiés :** une couche d’indirection sans bénéfice pour quelques machines, les playbooks remplissent déjà cette fonction.
-- **Groupes d’inventaire immédiats :** aucune variable n’est encore partagée par un sous-ensemble de machines. Ils seront ajoutés avec une seconde machine GPU.
+- **Groupes d’inventaire immédiats :** aucune variable n’est encore partagée par un sous-ensemble de machines. Ils seront ajoutés avec une seconde machine GPU. *Note du 15 décembre 2026 :* `lab-forge` est arrivé sans eux. L’inventaire n’a toujours que le groupe `all`, et chaque tour garde ses variables dans son propre `host_vars`, au prix de quelques doublons, comme `ollama_image`.
 - **`ansible.cfg` dans le dépôt :** Ansible l’ignore dans un dossier accessible en écriture à tous, ce qui est le cas de `/mnt/c` sous WSL avec la configuration actuelle.
 
 ## Choix et motif

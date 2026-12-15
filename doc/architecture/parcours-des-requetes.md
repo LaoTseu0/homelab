@@ -73,7 +73,7 @@ sequenceDiagram
 
 ## 2. Petit traitement
 
-**Statut :** cible pour l’appel par le harness. Ollama tourne déjà sur la 2060 de `lab-studio`, avec le modèle déclaré dans les [variables de lab-studio](../../ansible/host_vars/lab-studio.yml).
+**Statut :** cible pour l’appel par le harness. Ollama tourne déjà sur la 2060 de `lab-studio`, avec les modèles déclarés dans les [variables de lab-studio](../../ansible/host_vars/lab-studio.yml).
 **Déclencheur :** une tâche légère décidée par le harness, comme un classement, un résumé court ou une commande domotique.
 
 ```mermaid

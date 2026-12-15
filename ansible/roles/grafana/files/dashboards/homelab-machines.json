@@ -458,8 +458,8 @@
         "kind": "Panel",
         "spec": {
           "id": 5,
-          "title": "Temp_celsius",
-          "description": "",
+          "title": "Température CPU",
+          "description": "Température du CPU de chaque machine : k10temp sur les tours, cpu_thermal sur les Pi. Les autres capteurs hwmon sont exclus.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -477,8 +477,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (instance) (node_hwmon_temp_celsius)",
-                        "legendFormat": "{{instance}} {{chip}} {{sensor}}",
+                        "expr": "max by (instance) (node_hwmon_temp_celsius * on (instance, chip) group_left (chip_name) node_hwmon_chip_names{chip_name=~\"k10temp|cpu_thermal\"})",
+                        "legendFormat": "{{instance}}",
                         "range": true
                       }
                     },

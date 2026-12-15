@@ -42,7 +42,7 @@ Installés avec Raspberry Pi OS, sans rôle Ansible : le serveur SSH, avahi-daem
 ## Tour — `lab-studio`
 
 - Docker
-- Ollama : petit modèle sur la 2060, en conteneur
+- Ollama : un petit modèle de conversation et un modèle d’embeddings sur la 2060, en conteneur
 - Home Assistant et sa chaîne vocale : Whisper, Piper et openWakeWord, en conteneurs
 - wyoming-satellite : ancien satellite USB relié à Home Assistant, désactivé (`wyoming_satellite_active: false`)
 - node_exporter : métriques du système

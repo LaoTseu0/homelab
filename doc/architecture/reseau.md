@@ -46,7 +46,13 @@ dnsmasq ne relit ce dossier qu’à son démarrage. Quand le fichier change, le 
 
 **Pourquoi le domaine est nécessaire sous Windows :** un nom sans point, sur un PC sans suffixe DNS, n’est jamais envoyé au DNS par Windows. Il n’est cherché que par diffusion locale (mDNS, LLMNR). Avec le domaine annoncé par le DHCP, Windows complète `lab-studio` en `lab-studio.home.arpa` et pose la question au DNS. Linux, et donc WSL, envoie déjà les noms sans point au DNS. Pour qu’un PC reçoive le domaine sans attendre le renouvellement de son bail : `ipconfig /renew`.
 
-Toutes les adresses de ce tableau sont définies une seule fois, dans les [variables communes](../../ansible/group_vars/all/main.yml) (`nas_address`, `lab_studio_address`…). Les réservations DHCP, le relais SMB et le registry y font référence. Pour changer une adresse, la modifier là, puis rejouer les playbooks concernés : `lab-1` pour la réservation et le relais, `nas` pour le registry et son certificat. Les adresses côté Maison sont attribuées par la Bbox et ne sont pas réservées par Ansible. [Variables HAProxy](../../ansible/host_vars/lab-1.yml) · [Variables NAS](../../ansible/host_vars/nas/main.yml) · [Inventaire Ansible](../../ansible/inventory.yml)
+Toutes les adresses de ce tableau sont définies une seule fois, dans les [variables communes](../../ansible/group_vars/all/main.yml) (`nas_address`, `lab_studio_address`…). Les réservations DHCP, le relais SMB, le registry, les références d’images et les adresses d’écoute des services y font référence. Pour changer une adresse, la modifier là, puis rejouer les playbooks concernés :
+
+- **Toujours** : `lab-1`, pour la réservation DHCP (et le relais SMB si c’est le NAS).
+- **Une machine qui publie des métriques ou llama-server** (`lab-studio`, `lab-forge`, le NAS) : son propre playbook, pour ses adresses d’écoute, puis `nas`, pour les cibles de Prometheus.
+- **Le NAS** : le certificat du registry n’est créé qu’une fois (`creates:`) et n’est jamais régénéré. Supprimer d’abord `/srv/registry/tls/registry.crt` sur le NAS, sinon le contrôle `openssl verify -verify_ip` du rôle échoue. Rejouer ensuite `nas`, puis `lab-studio` et `lab-forge` : la confiance (`/etc/docker/certs.d/<adresse>:5001`), la connexion au registry et toutes les références d’images portent l’adresse du NAS.
+
+L’IP fixe du Pi 4 sur `eth0` (`lab1_homelab_address`) n’est publiée par Ansible que dans le DNS. Le profil `homelab-lan` qui la porte n’est pas géré par Ansible. Les adresses côté Maison sont attribuées par la Bbox et ne sont pas réservées par Ansible. [Variables HAProxy](../../ansible/host_vars/lab-1.yml) · [Variables NAS](../../ansible/host_vars/nas/main.yml) · [Inventaire Ansible](../../ansible/inventory.yml)
 
 ### Noms publiés par dnsmasq
 

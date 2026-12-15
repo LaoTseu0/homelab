@@ -23,7 +23,7 @@ samba_users: # Comptes Linux et partages personnels.
 
 git_server_group_gid: 1002 # Identifiant du groupe agents, conservé après réinstallation.
 git_server_repositories: # Dépôts bare restaurés sous /srv/git.
-  - kubo.git # Dépôt du hanais maison.
+  - kubo.git # Dépôt du harnais maison.
   - framework.git # Dépôt de la formation.
   - homelab.git # Ce dépôt.
   - inference-au-harnais.git # Dépôt de projet.

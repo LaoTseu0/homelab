@@ -23,6 +23,7 @@ Les deux se combinent : en entreprise, des conteneurs tournent très souvent dan
 | NAS (Pi 5) | Non | Ressources limitées ; Samba, Git et le registry ont besoin d’un accès direct au NVMe |
 | Passerelle (Pi 4) | Non | Un seul rôle réseau, simple et léger |
 | `lab-studio` | Pas pour la production | Le GPU de 6 Gio ne se donne qu’à une seule VM à la fois (passthrough) |
+| `lab-forge` | Pas pour la production | Moteur LLM principal depuis le 5 décembre 2026 ([décision 006](../decisions/006-moteur-llm-de-lab-forge.md)). La 4090 ne se donne, elle aussi, qu’à une seule VM à la fois |
 
 Les services sont liés au matériel : GPU et NVMe. Ils s’exécutent donc en conteneurs directement sur l’hôte, et Ansible permet de reconstruire les machines.
 
@@ -39,6 +40,8 @@ Les coûts : RAM et disque réservés, un OS de plus à mettre à jour par VM et
 
 Garder la production telle quelle et installer **Proxmox sur la seconde tour**. D’après le relevé du 28 novembre 2026 dans [Machines](../architecture/machines.md#seconde-tour--lab-forge), son matériel s’y prête : virtualisation AMD-V disponible, RAM et stockage suffisants pour plusieurs VM. Sa RTX 4090 pourrait être confiée à une VM par passthrough : AMD-Vi est détecté, les groupes IOMMU restent à vérifier. La tour porte depuis le 28 novembre 2026 un Ubuntu Server neuf, nommé `lab-forge`, que Proxmox remplacerait.
 
+**Cette cible date d’avant la mise en production de `lab-forge`.** Depuis le 5 décembre 2026, la tour porte le moteur LLM principal. Y installer Proxmox demanderait de faire passer llama-server dans une VM avec la 4090 en passthrough, ou de trouver une autre machine pour la recette. Le choix reste à refaire.
+
 | VM | Rôle | Limite |
 |---|---|---|
 | Ubuntu | Imiter `lab-studio` | Sans GPU : `nvidia_gpu` et `ollama` ne sont pas testables tels quels |
@@ -48,7 +51,7 @@ Garder la production telle quelle et installer **Proxmox sur la seconde tour**. 
 ## Étapes
 
 1. Mettre en place la **sauvegarde** des données réelles : c’est le seul de ces sujets qui les protège.
-2. Relever le matériel de la seconde tour et installer Proxmox.
+2. Choisir la machine qui accueille Proxmox, puis l’installer. Le matériel de la seconde tour est déjà relevé, mais elle porte désormais la production LLM.
 3. Ajouter un **inventaire de recette**, distinct de l’inventaire réel.
 4. Créer une VM neuve et y appliquer les profils pour vérifier la reproductibilité.
 5. Faire passer chaque changement important par la recette avant la production.

@@ -10,7 +10,8 @@ ansible_python_interpreter: /usr/bin/python3 # Python utilisé pour exécuter le
 ansible_become_password: "{{ become_passwords[inventory_hostname] if inventory_hostname in groups['all'] else '' }}"
 
 # Adresses IP : la seule source de vérité. Les rôles et host_vars y font référence, sans recopier d'adresse.
-# Changer une adresse ici la change partout : réservation DHCP, relais SMB, registry et son certificat.
+# Changer une adresse ici la change dans tous les rôles, mais il faut rejouer les playbooks concernés,
+# et le certificat du registry n'est jamais régénéré : voir « Adressage » dans doc/architecture/reseau.md.
 
 homelab_domain: home.arpa # Domaine local du réseau Homelab (RFC 8375) : lab-studio.home.arpa, nas.home.arpa…
 

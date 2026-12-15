@@ -40,7 +40,7 @@ Avec `nofail`, la machine peut démarrer sans son disque de données. `/srv` ser
 
 Services protégés : Samba, containerd et Docker sur le NAS ; containerd et Docker sur `lab-forge`.
 
-Sur ces deux machines, Docker et containerd stockent leurs propres données sur `/srv` : `data-root` vaut `/srv/docker` et `root` vaut `/srv/containerd` ([rôle Docker](../../ansible/roles/docker/tasks/main.yml)). Les volumes Docker et les logs des conteneurs y sont donc aussi. Le rôle fait tourner les logs : 3 fichiers de 10 Mo au plus par conteneur (`docker_log_max_size`, `docker_log_max_file`). Un conteneur créé avant ce réglage garde des logs sans limite jusqu’à sa recréation.
+Sur ces deux machines, Docker et containerd stockent leurs propres données sur `/srv` : `data-root` vaut `/srv/docker` et `root` vaut `/srv/containerd` ([rôle Docker](../../ansible/roles/docker/tasks/main.yml)). Les volumes Docker et les logs des conteneurs y sont donc aussi. Sur toutes les machines Docker, `lab-studio` compris, le rôle fait tourner les logs : 3 fichiers de 10 Mo au plus par conteneur (`docker_log_max_size`, `docker_log_max_file`). Un conteneur créé avant ce réglage garde des logs sans limite jusqu’à sa recréation.
 
 ### Vérifier le montage
 

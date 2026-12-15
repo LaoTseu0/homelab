@@ -42,7 +42,7 @@ status: accepted
 
 ## Conséquences
 
-- Le playbook de `lab-forge` reste court : Docker, pilote NVIDIA, accès au registry et moteur LLM.
+- Le playbook de `lab-forge` reste court : Docker, pilote NVIDIA, accès au registry et moteur LLM. *Note du 15 décembre 2026 :* il porte aussi le montage du volume de données (`data_disk`), les deux moteurs de la [décision 006](006-moteur-llm-de-lab-forge.md) et les exporters de métriques de la [décision 004](004-metriques.md).
 - Le harness et ses dépendances vont dans le playbook de `lab-studio`.
 - Les parcours prévus sont décrits dans [Parcours des requêtes](../architecture/parcours-des-requetes.md), chacun marqué *en place* ou *cible*.
 
