@@ -39,6 +39,7 @@ flowchart LR
     ui -->|"texte"| harness
     sat -->|"audio"| ha
     ha -->|"texte transcrit"| harness
+    ha -->|"/v1 · agent vocal, en attendant le harness"| gros
     harness -->|"domotique"| ha
     harness -->|"/v1 · traitements légers"| petit
     harness -->|"/v1 · gros modèles"| gros
@@ -89,34 +90,35 @@ sequenceDiagram
 
 ## 3. Requête vocale
 
-**Statut :** en révision. La chaîne Home Assistant, avec Whisper, Piper, openWakeWord et Ollama, est déployée sur `lab-studio`, mais aucun satellite ne l’utilise. Le satellite est désormais un appareil Wi-Fi autonome ([Machines](machines.md#satellite-vocal--prototype)). Ce parcours sera revu avec le [projet assistant vocal](../projets/assistant-vocal.md).
-**Déclencheur :** le mot d’activation prononcé près du satellite.
+**Statut :** en place jusqu’à Home Assistant : le satellite ESPHome, Whisper et Piper fonctionnent depuis le 16 décembre 2026. L’agent vocal, qui envoie le texte à llama-server, est dans le rôle `home_assistant` depuis la même date ; son premier déploiement reste à faire. Le harness reste une cible : il remplacera llama-server comme destination de l’agent vocal ([projet assistant vocal](../projets/assistant-vocal.md), [décision 007](../decisions/007-agent-vocal.md)).
+**Déclencheur :** « Okay Nabu », détecté par le satellite lui-même (microWakeWord).
 
 ```mermaid
 sequenceDiagram
-    participant S as Satellite · Wi-Fi
-    participant HA as Home Assistant
-    participant W as openWakeWord
-    participant STT as Whisper
-    participant H as Harness · cible
-    participant TTS as Piper
-    S->>HA: flux audio
-    HA->>W: détection du mot d’activation
-    HA->>STT: audio de la commande
+    participant S as Satellite · ESPHome
+    participant HA as Home Assistant · lab-studio
+    participant STT as Whisper · lab-studio
+    participant A as Agent vocal · dans Home Assistant
+    participant L as llama-server · lab-forge
+    participant TTS as Piper · lab-studio
+    S->>S: détection du mot d’activation
+    S->>HA: audio de la commande · API ESPHome
+    HA->>STT: audio
     STT-->>HA: texte
-    HA->>H: texte, comme agent de conversation
-    H-->>HA: réponse texte
-    opt Commande domotique
-        H->>HA: action sur un appareil
-    end
+    HA->>A: texte, comme agent de conversation
+    A->>L: /v1/chat/completions
+    L-->>A: réponse
+    A-->>HA: réponse texte
     HA->>TTS: réponse texte
     TTS-->>HA: audio
-    HA-->>S: réponse audio
+    HA-->>S: adresse de l’audio
+    S->>HA: téléchargement de l’audio · HTTP 8123
 ```
 
-Le harness traite ensuite la requête comme au parcours 1 ou 2, selon le modèle nécessaire.
-**Données :** la configuration de Home Assistant est dans son volume sur `lab-studio`. La conservation éventuelle de l’audio ou des transcriptions reste à vérifier.
-**Si `lab-forge` est indisponible :** la voix reste utilisable avec le petit modèle de la 2060, puisque toute la chaîne est sur `lab-studio`.
+**Ce que reçoit le modèle :** le prompt système réglé dans l’intégration, les derniers échanges de la conversation en cours (3 par défaut, texte seul), puis la phrase reconnue. Rien d’autre : ni outils, ni liste d’entités, ni instructions de Home Assistant. La réflexion du modèle est coupée par défaut (`enable_thinking: false`). Chaque mot d’activation ouvre une nouvelle conversation. La requête et la réponse brutes apparaissent dans le Débogage de l’assistant. Code : [agent_vocal](../../ansible/roles/home_assistant/files/custom_components/agent_vocal/conversation.py).
+**Domotique :** l’agent vocal n’a pas d’outils et ne pilote aucun appareil. Une commande domotique n’aboutit que si l’assistant traite d’abord les phrases qu’il reconnaît (option « Préférer traiter les commandes localement »).
+**Données :** la configuration de Home Assistant, dont ses assistants et ses intégrations, est dans son `.storage` sur `lab-studio` ([Configuration de Home Assistant](../exploitation/configuration-home-assistant.md)). La conservation éventuelle de l’audio ou des transcriptions reste à vérifier.
+**Si `lab-forge` est indisponible, ou si llama-server est arrêté :** l’agent vocal répond « Le modèle ne répond pas. ». Pour garder la voix, choisir sur le satellite un assistant qui utilise Ollama, sur la 2060 de `lab-studio`.
 
 ## 4. Période d’essai sur `lab-forge`
 
@@ -129,7 +131,7 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 |---|---|
 | 1. Requête texte | Indisponible avec le modèle habituel. Les réponses viennent du modèle en essai, ou le harness se rabat sur la 2060 |
 | 2. Petit traitement | Inchangé |
-| 3. Requête vocale | Inchangée si elle utilise le petit modèle |
+| 3. Requête vocale | L’agent vocal répond avec le modèle en essai, s’il est servi sur le port 8080 sous le même nom ; sinon, choisir sur le satellite un assistant qui utilise Ollama de la 2060 |
 
 **Changer de modèle ou de moteur :** le harness appelle toujours l’API `/v1`. Seuls l’adresse ou le nom du modèle changent : port 8080 pour llama-server, 11434 pour Ollama, le bac à sable. Un autre moteur compatible OpenAI, comme vLLM, peut remplacer llama-server le temps de l’essai.
 **Revenir à la production :** arrêter le moteur d’essai, puis redémarrer llama-server avec le modèle déclaré dans Ansible, selon la procédure [Moteurs de lab-forge](../exploitation/moteurs-de-lab-forge.md).
@@ -139,9 +141,8 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 - L’interface utilisée pour les requêtes texte.
 - Le harness : techno, dépôt et emplacement sur `lab-studio`.
 - L’accès du harness au second cerveau : clone Git ou montage Samba.
-- L’agent de conversation actuellement configuré dans Home Assistant.
 - Le comportement du harness quand `lab-forge` ne répond pas.
 
-**Pour vérifier** — `ansible/host_vars/lab-studio.yml`, `ansible/host_vars/lab-forge.yml`.
+**Pour vérifier** — `ansible/host_vars/lab-studio.yml`, `ansible/host_vars/lab-forge.yml`, `ansible/roles/home_assistant/files/custom_components/agent_vocal/`.
 
 [Architecture](index.md) · [Documentation du homelab](../index.md)

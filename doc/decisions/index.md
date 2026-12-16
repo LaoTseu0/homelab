@@ -12,6 +12,7 @@ Les choix techniques durables du homelab, une fiche par choix, avec son contexte
 | 004 | [Collecter les métriques avec Prometheus et node_exporter](004-metriques.md) | Accepté. Phase 1, Grafana et GPU déployés ; phases 2 à 4 restantes | Novembre 2026 | — |
 | 005 | [Donner un Wi-Fi au réseau Homelab](005-wifi-du-homelab.md) | Expérimental, validé le 2 décembre 2026 ; isolation des clients à décider | Décembre 2026 | — |
 | 006 | [Servir les modèles de `lab-forge` avec llama.cpp](006-moteur-llm-de-lab-forge.md) | Expérimental, déployé le 5 décembre 2026 ; modèle à réévaluer au terme du plan de mesure | Décembre 2026 | Précise la 002 |
+| 007 | [Relier la voix au modèle par un agent de conversation maison](007-agent-vocal.md) | Expérimental, écrit le 16 décembre 2026 ; à réévaluer avec le harness | Décembre 2026 | S’appuie sur la 006 ; étape vers la piste du projet assistant vocal |
 
 Le statut détaillé, avec ses conditions de réexamen, est en tête de chaque fiche. « Expérimental » désigne un choix déployé mais réévalué après mesure.
 

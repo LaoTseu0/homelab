@@ -43,7 +43,9 @@ Installés avec Raspberry Pi OS, sans rôle Ansible : le serveur SSH, avahi-daem
 
 - Docker
 - Ollama : un petit modèle de conversation et un modèle d’embeddings sur la 2060, en conteneur
-- Home Assistant et sa chaîne vocale : Whisper, Piper et openWakeWord, en conteneurs
+- Home Assistant et sa chaîne vocale : Whisper et Piper, en conteneurs. openWakeWord est encore déployé mais ne sert plus : le satellite détecte lui-même le mot d’activation
+- Agent vocal : intégration personnalisée de Home Assistant, déposée par le rôle `home_assistant`, qui envoie la phrase reconnue à llama-server sur `lab-forge` ([décision 007](../decisions/007-agent-vocal.md)). Écrit le 16 décembre 2026, premier déploiement à faire
+- Variable `OPENAI_BASE_URL` du conteneur Home Assistant : redirige l’intégration OpenAI de Home Assistant vers llama-server, au lieu d’api.openai.com
 - wyoming-satellite : ancien satellite USB relié à Home Assistant, désactivé (`wyoming_satellite_active: false`)
 - node_exporter : métriques du système
 - nvidia_gpu_exporter : métriques du GPU

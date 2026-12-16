@@ -77,10 +77,11 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 
 | Élément | Relevé |
 |---|---|
-| Rôle | Captation de la voix |
+| Rôle | Satellite vocal de Home Assistant : détection du mot d’activation, micro et haut-parleur |
 | Matériel | ReSpeaker XVF3800 4 micros, avec boîtier et XIAO ESP32-S3 (révision v0.2, PSRAM de 8 Mo) |
 | Firmware du XVF | À relever |
-| Firmware du XIAO | Croquis de test WebSocket de Seeed (`xvf_ws_test`), téléversé le 2 décembre 2026. Relevé le 16 décembre avec [Identifier le firmware du XIAO](../exploitation/satellite-vocal.md#identifier-le-firmware-du-xiao) |
+| Firmware du XIAO | ESPHome, avec microWakeWord : le mot d’activation « Okay Nabu » est détecté sur le satellite. Constaté le 16 décembre 2026 ; projet d’origine et version à relever. Il remplace le croquis de test WebSocket de Seeed (`xvf_ws_test`) du 2 décembre |
+| Home Assistant | Intégration ESPHome, appareil « Satellite vocal ». Home Assistant se connecte à son API ESPHome, chiffrée, sur le port 6053 |
 | Réseau | Wi-Fi `homelab-iot` du point d’accès. Adresse et MAC dans [Réseau](reseau.md#adressage) |
 | Alimentation | USB-C du XVF et USB-C du XIAO |
 | Procédure | [Préparer un satellite vocal](../exploitation/satellite-vocal.md) |

@@ -53,21 +53,35 @@ flowchart TD
 
 Le Pi 4 fournit aussi le DHCP du Homelab. Pour le SMB relayé, HAProxy vérifie l’adresse source et Samba vérifie ensuite le compte et les droits du partage. Le registry du NAS dispose d’un point d’accès de publication et d’un point d’accès de lecture. Tous deux utilisent le même stockage d’images. Le NAS télécharge aussi les images de Prometheus et de Grafana depuis son propre registry. Prometheus, sur le NAS, lit les métriques des quatre machines : node_exporter (9100) partout, les GPU (9835) sur les deux tours et llama-server (8080) sur `lab-forge`.
 
-## Services sur lab-studio
+## Chaîne vocale
 
 ```mermaid
 flowchart LR
-    ha["Home Assistant"]
-    ha -->|"Wyoming · transcription"| whisper["Whisper"]
-    ha -->|"Wyoming · synthèse vocale"| piper["Piper"]
-    ha -->|"Wyoming · détection du mot d’activation"| wake["openWakeWord"]
-    ha -->|"API d’inférence"| ollama["Ollama"]
+    sat["Satellite vocal · ESPHome"]
+
+    subgraph studio["lab-studio"]
+        ha["Home Assistant"]
+        agent["Agent vocal · intégration personnalisée"]
+        whisper["Whisper"]
+        piper["Piper"]
+        ollama["Ollama"]
+    end
+
+    llama["llama-server · lab-forge"]
+
+    ha -->|"API ESPHome · 6053"| sat
+    sat -->|"Audio de la réponse · HTTP 8123"| ha
+    ha -->|"Wyoming · transcription"| whisper
+    ha -->|"Wyoming · synthèse vocale"| piper
+    ha --> agent
+    agent -->|"/v1/chat/completions · 8080"| llama
+    ha -.->|"Autres assistants · API Ollama"| ollama
 ```
 
-Les flèches indiquent quel composant initie chaque échange. Ce schéma décrit la chaîne Home Assistant déployée. Aucun satellite ne l’utilise, et le parcours vocal est en cours de révision : voir le [projet assistant vocal](../projets/assistant-vocal.md).
+Les flèches indiquent quel composant initie chaque échange. Le satellite détecte lui-même le mot d’activation : openWakeWord, encore déployé sur `lab-studio`, ne sert plus. L’agent vocal tourne dans Home Assistant ; il est décrit dans [Parcours des requêtes](parcours-des-requetes.md#3-requête-vocale). Ollama reste disponible pour d’autres assistants de Home Assistant.
 
 Les sous-réseaux, les adresses IP et les ports sont détaillés dans [Réseau](reseau.md).
 
-**Pour vérifier** — `ansible/roles/haproxy/templates/haproxy-samba.cfg.j2`, `ansible/roles/home_assistant/templates/compose.yml.j2`, `ansible/roles/prometheus/templates/prometheus.yml.j2`.
+**Pour vérifier** — `ansible/roles/haproxy/templates/haproxy-samba.cfg.j2`, `ansible/roles/home_assistant/templates/compose.yml.j2`, `ansible/roles/home_assistant/files/custom_components/agent_vocal/conversation.py`, `ansible/roles/prometheus/templates/prometheus.yml.j2`.
 
 [Architecture](index.md) · [Documentation du homelab](../index.md)

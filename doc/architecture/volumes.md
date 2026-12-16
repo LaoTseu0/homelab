@@ -111,7 +111,8 @@ Les anciens modèles restent dans `/srv/models/llama` : le rôle ne supprime rie
 |---|---|---|---|
 | `/srv/compose/ollama` | Projet Compose `ollama` : `compose.yml` et ses sauvegardes | `root`, `0755` | [rôle ollama](../../ansible/roles/ollama/tasks/main.yml) |
 | `/srv/compose/home-assistant` | Projet Compose `home-assistant` : `compose.yml` et ses sauvegardes | `root`, `0755` | [rôle home_assistant](../../ansible/roles/home_assistant/tasks/main.yml) |
-| `/srv/homeassistant` | Configuration et données de Home Assistant, montée sur `/config` | conservés tels quels | rôle home_assistant, conteneur `homeassistant` |
+| `/srv/homeassistant` | Configuration et données de Home Assistant, montée sur `/config`. La configuration faite dans l’interface est dans `.storage` ([Configuration de Home Assistant](../exploitation/configuration-home-assistant.md)) | conservés tels quels | rôle home_assistant, conteneur `homeassistant` |
+| `/srv/homeassistant/custom_components/agent_vocal` | Code de l’intégration personnalisée Agent vocal, copié depuis le dépôt | `root`, fichiers `0644`, dossiers `0755` | [rôle home_assistant](../../ansible/roles/home_assistant/tasks/main.yml), qui redémarre Home Assistant quand le code change |
 | `/srv/wyoming/whisper` | Modèles de Whisper, montés sur `/data` | conservés tels quels | rôle home_assistant, conteneur `whisper` |
 | `/srv/wyoming/piper` | Voix de Piper, montées sur `/data` | conservés tels quels | rôle home_assistant, conteneur `piper` |
 | Volume Docker `ollama` | Modèles Ollama, montés sur `/root/.ollama` | Docker | Volume externe préservé par le rôle ollama |

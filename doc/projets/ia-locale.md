@@ -31,7 +31,7 @@ Ce tableau ne garde que ce qui décide des choix ci-dessous. Le matériel comple
 
 | Fonction | Où | Candidats |
 |---|---|---|
-| Mot d’activation | Sur le satellite (microWakeWord sur l’ESP32-S3), sinon openWakeWord | – |
+| Mot d’activation | Sur le satellite : microWakeWord sur l’ESP32-S3, en place depuis le 16 décembre 2026 (« Okay Nabu ») | – |
 | Détection de la fin de parole | CPU | Silero VAD |
 | Reconnaissance vocale en streaming | 2060 | Kyutai STT 1B en_fr, Parakeet v3, faster-whisper large-v3-turbo en int8 |
 | Identification du locuteur | CPU | ECAPA-TDNN (SpeechBrain), WeSpeaker |

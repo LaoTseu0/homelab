@@ -79,18 +79,20 @@ Pour publier une nouvelle machine, ajouter une entrée à `dnsmasq_lan_reservati
 | NAS | 5001/TCP, TLS | Registry de téléchargement. Lecture confirmée depuis `lab-studio` |
 | `lab-studio` | 22/TCP | Administration SSH depuis le PC admin via l’alias SSH `lab-studio` |
 | `lab-forge` | 22/TCP | Administration SSH depuis le PC admin, avec l’alias `lab-forge` sous Windows et sous WSL |
-| `lab-studio` | 8123/TCP | Interface Home Assistant. Accès depuis le PC admin via `http://192.168.50.252:8123` |
+| `lab-studio` | 8123/TCP | Interface Home Assistant. Accès depuis le PC admin via `http://192.168.50.252:8123`. Le satellite vocal y télécharge l’audio des réponses, à l’URL locale déclarée dans Home Assistant |
 | `lab-studio` | 11434/TCP | API Ollama, publiée par Compose |
-| `lab-studio` | 10200, 10300, 10400/TCP | Piper, Whisper et openWakeWord, publiés par Compose |
+| `lab-studio` | 10200, 10300/TCP | Piper et Whisper, publiés par Compose. Appelés par Home Assistant, sur `127.0.0.1`, pour le satellite vocal |
+| `lab-studio` | 10400/TCP | openWakeWord, publié par Compose. Inutilisé : le satellite détecte lui-même le mot d’activation, et son entrée est désactivée dans Home Assistant |
 | `lab-studio` | 10700/TCP | wyoming-satellite, ancien satellite USB. Service désactivé (`wyoming_satellite_active: false`) |
-| `lab-forge`, adresse Homelab | 8080/TCP | llama-server : API compatible OpenAI (`/v1`), interface web de chat, `/health` et `/metrics` lu par Prometheus. Démarré au besoin, sans authentification. Accès confirmé depuis le PC admin le 5 décembre 2026 |
+| Satellite vocal | 6053/TCP | API ESPHome, chiffrée. Home Assistant s’y connecte pour recevoir l’audio et piloter le satellite |
+| `lab-forge`, adresse Homelab | 8080/TCP | llama-server : API compatible OpenAI (`/v1`), interface web de chat, `/health` et `/metrics` lu par Prometheus. Démarré au besoin, sans authentification. Accès confirmé depuis le PC admin le 5 décembre 2026. Appelé par Home Assistant depuis `lab-studio` : l’agent vocal sur `/v1/chat/completions`, et l’intégration OpenAI redirigée par `OPENAI_BASE_URL`. Accès confirmé depuis `lab-studio` le 16 décembre 2026 |
 | `lab-forge` | 11434/TCP | API Ollama, publiée par Compose. Bac à sable démarré au besoin, jamais en même temps que llama-server |
 | Les quatre machines, adresse Homelab | 9100/TCP | Métriques de node_exporter, lues par Prometheus. Sur le Pi 4, écoute sur `eth0` seulement, jamais côté Bbox. Voir la [décision 004](../decisions/004-metriques.md) |
 | `lab-studio`, `lab-forge`, adresse Homelab | 9835/TCP | Métriques des GPU NVIDIA (nvidia_gpu_exporter), lues par Prometheus. Sans authentification |
 | NAS | 9090/TCP | Interface et API de Prometheus, publiées sur l’adresse Homelab. Sans authentification |
 | NAS | 3000/TCP | Interface de Grafana, publiée sur l’adresse Homelab : `http://nas.home.arpa:3000`. Lecture sans connexion (rôle Viewer), pour l’[écran du NAS](../exploitation/ecran-du-nas.md). Modification avec le compte `admin`, mot de passe dans Vault |
 
-Ce tableau décrit les flux configurés et les accès confirmés. Les ports publiés par Compose ne prouvent pas la présence de restrictions par IP. Aucun satellite n’utilise les ports de Piper, Whisper et openWakeWord. Compose des tours : [Ollama](../../ansible/roles/ollama/templates/compose.yml.j2) · [Home Assistant](../../ansible/roles/home_assistant/templates/compose.yml.j2) · [llama-server](../../ansible/roles/llama_server/templates/compose.yml.j2)
+Ce tableau décrit les flux configurés et les accès confirmés. Les ports publiés par Compose ne prouvent pas la présence de restrictions par IP. Compose des tours : [Ollama](../../ansible/roles/ollama/templates/compose.yml.j2) · [Home Assistant](../../ansible/roles/home_assistant/templates/compose.yml.j2) · [llama-server](../../ansible/roles/llama_server/templates/compose.yml.j2)
 
 ### Accès Samba via le relais
 
