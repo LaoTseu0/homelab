@@ -48,6 +48,26 @@
     - "{{ home_assistant_whisper_data_dir }}" # Modèles de Whisper.
     - "{{ home_assistant_piper_data_dir }}" # Voix de Piper.
 
+- name: Préparer le dossier des intégrations personnalisées # Home Assistant y charge le code absent de son image.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ home_assistant_config_dir }}/custom_components" # Emplacement fixé par Home Assistant, dans sa configuration.
+    state: directory # Le chemin doit être un dossier.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0755' # Root modifie, les autres peuvent parcourir.
+  when: home_assistant_custom_components | length > 0 # Inutile sans intégration à déposer.
+
+- name: Déposer les intégrations personnalisées du dépôt # Copie files/custom_components/<nom>/ ; une intégration retirée de la liste reste sur l'hôte.
+  ansible.builtin.copy: # Module qui copie des fichiers vers l'hôte.
+    src: "custom_components/{{ item }}/" # Dossier du rôle ; la barre finale copie son contenu.
+    dest: "{{ home_assistant_config_dir }}/custom_components/{{ item }}/" # Dossier de l'intégration dans la configuration.
+    owner: root # Compte propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Fichiers lisibles par tous.
+    directory_mode: '0755' # Sous-dossiers (translations) parcourables.
+  loop: "{{ home_assistant_custom_components }}" # Une itération par intégration.
+  register: home_assistant_custom_components_copy # Mémorise si du code a changé.
+
 - name: Préparer le dossier du projet Compose # Contient compose.yml et ses sauvegardes.
   ansible.builtin.file: # Module qui gère fichiers et dossiers.
     path: "{{ home_assistant_compose_dir }}" # Dossier du projet.
@@ -78,3 +98,11 @@
     wait_timeout: 180 # Délai maximal en secondes.
     remove_orphans: false # Ne retire aucun conteneur non déclaré.
   when: not ansible_check_mode or not home_assistant_compose_file.changed # En simulation, Compose lirait l'ancien fichier.
+
+- name: Redémarrer Home Assistant pour charger le nouveau code # HA ne relit une intégration personnalisée qu'à son démarrage.
+  ansible.builtin.command: # Module qui exécute une commande sans shell.
+    argv: [docker, restart, homeassistant] # Redémarre seulement le conteneur Home Assistant, environ une minute.
+  changed_when: true # Un redémarrage est toujours un changement.
+  when: # Toutes les conditions doivent être vraies.
+    - home_assistant_custom_components_copy is changed # Du code a été déposé ou modifié.
+    - not ansible_check_mode # Rien n'a été copié en simulation.

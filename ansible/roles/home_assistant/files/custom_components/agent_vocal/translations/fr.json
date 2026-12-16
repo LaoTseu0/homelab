@@ -1,0 +1,51 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Agent vocal",
+        "description": "Agent de conversation qui n'envoie au modèle que le prompt système, la conversation en cours et la phrase reconnue.",
+        "data": {
+          "url": "URL de l'API compatible OpenAI",
+          "model": "Modèle",
+          "prompt": "Prompt système",
+          "think": "Laisser le modèle réfléchir",
+          "max_history": "Échanges précédents envoyés"
+        },
+        "data_description": {
+          "url": "Base de l'API, sans /chat/completions. Exemple : http://lab-forge.home.arpa:8080/v1",
+          "model": "Nom annoncé par le serveur sur /v1/models",
+          "prompt": "Vide : aucun message système",
+          "think": "Désactivé : réponse directe, sans réflexion (enable_thinking: false)",
+          "max_history": "Dans une même conversation seulement. 0 : chaque phrase est envoyée seule"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "L'API ne répond pas sur /models"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Agent vocal",
+        "data": {
+          "url": "URL de l'API compatible OpenAI",
+          "model": "Modèle",
+          "prompt": "Prompt système",
+          "think": "Laisser le modèle réfléchir",
+          "max_history": "Échanges précédents envoyés"
+        },
+        "data_description": {
+          "url": "Base de l'API, sans /chat/completions",
+          "model": "Nom annoncé par le serveur sur /v1/models",
+          "prompt": "Vide : aucun message système",
+          "think": "Désactivé : réponse directe, sans réflexion (enable_thinking: false)",
+          "max_history": "Dans une même conversation seulement. 0 : chaque phrase est envoyée seule"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "L'API ne répond pas sur /models"
+    }
+  }
+}

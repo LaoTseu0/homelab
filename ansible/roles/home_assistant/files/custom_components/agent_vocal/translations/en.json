@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Voice agent",
+        "description": "Conversation agent that only sends the system prompt, the current conversation and the recognized sentence to the model.",
+        "data": {
+          "url": "OpenAI-compatible API URL",
+          "model": "Model",
+          "prompt": "System prompt",
+          "think": "Let the model think",
+          "max_history": "Previous exchanges sent"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The API does not answer on /models"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Voice agent",
+        "data": {
+          "url": "OpenAI-compatible API URL",
+          "model": "Model",
+          "prompt": "System prompt",
+          "think": "Let the model think",
+          "max_history": "Previous exchanges sent"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The API does not answer on /models"
+    }
+  }
+}

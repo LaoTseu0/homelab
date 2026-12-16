@@ -17,6 +17,7 @@ home_assistant_images: # Images amd64 de la stack Home Assistant, une par servic
   piper: "{{ registry_pull_endpoint }}/studio/piper@sha256:659be31324ce981b03a906197e0dfdb519b84e5e4960f746d08ba217c013519f" # Synthèse vocale.
   openwakeword: "{{ registry_pull_endpoint }}/studio/openwakeword@sha256:271ff3b56c13f400f7ced56b962fbc02de3cf5e5f34dc65d75ca63b4789de166" # Mot de réveil.
 home_assistant_wake_word: hey_jarvis # Modèle préentraîné d'openWakeWord ; en changer modifie la phrase à prononcer.
+home_assistant_custom_components: [agent_vocal] # Agent de conversation minimal vers llama-server (files/custom_components/agent_vocal du rôle).
 home_assistant_openai_base_url: "http://{{ lab_forge_address }}:8080/v1" # llama-server de lab-forge (port llama_server_port) : l'intégration OpenAI de HA parle à Qwen4 au lieu d'api.openai.com.
 
 wyoming_satellite_active: false # À passer à true quand le micro et le haut-parleur sont rebranchés.
