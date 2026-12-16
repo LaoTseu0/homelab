@@ -80,7 +80,7 @@ Anciennement `jarvis-core`. Ubuntu Server a été réinstallé le 28 novembre 20
 | Rôle | Captation de la voix |
 | Matériel | ReSpeaker XVF3800 4 micros, avec boîtier et XIAO ESP32-S3 (révision v0.2, PSRAM de 8 Mo) |
 | Firmware du XVF | À relever |
-| Firmware du XIAO | À relever |
+| Firmware du XIAO | Croquis de test WebSocket de Seeed (`xvf_ws_test`), téléversé le 2 décembre 2026. Relevé le 16 décembre avec [Identifier le firmware du XIAO](../exploitation/satellite-vocal.md#identifier-le-firmware-du-xiao) |
 | Réseau | Wi-Fi `homelab-iot` du point d’accès. Adresse et MAC dans [Réseau](reseau.md#adressage) |
 | Alimentation | USB-C du XVF et USB-C du XIAO |
 | Procédure | [Préparer un satellite vocal](../exploitation/satellite-vocal.md) |

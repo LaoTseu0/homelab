@@ -27,7 +27,7 @@ La Bbox fournit l’accès Internet et le DHCP côté Maison. Le profil NetworkM
 
 ### Wi-Fi du Homelab
 
-Le RT-AX86U Pro, en mode point d’accès, prolonge le réseau Homelab en Wi-Fi 2,4 GHz (WPA2). Il ne fait ni routage ni DHCP : ses clients reçoivent une adresse du Pi 4 et sont sur le même réseau que les machines câblées. Validé le 2 décembre 2026 depuis un téléphone : bail du Pi 4, DNS et accès à Grafana. Ce Wi-Fi remplace la barrière physique du switch : voir la [décision 005](../decisions/005-wifi-du-homelab.md).
+Le RT-AX86U Pro, en mode point d’accès, prolonge le réseau Homelab en Wi-Fi 2,4 GHz (WPA2), sous le nom (SSID) `homelab-iot`. Il ne fait ni routage ni DHCP : ses clients reçoivent une adresse du Pi 4 et sont sur le même réseau que les machines câblées. Validé le 2 décembre 2026 depuis un téléphone : bail du Pi 4, DNS et accès à Grafana. Ce Wi-Fi remplace la barrière physique du switch : voir la [décision 005](../decisions/005-wifi-du-homelab.md).
 
 ### DHCP et DNS du Homelab
 

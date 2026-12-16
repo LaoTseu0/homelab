@@ -8,6 +8,9 @@ services: # Conteneurs du projet Compose.
     network_mode: host # Partage le réseau de l'hôte : découverte des appareils et accès aux ports des autres services.
     environment: # Variables d'environnement du conteneur.
       - "TZ={{ home_assistant_timezone }}" # Fuseau horaire.
+{% if home_assistant_openai_base_url | length > 0 %}
+      - "OPENAI_BASE_URL={{ home_assistant_openai_base_url }}" # Lue par la bibliothèque openai : l'intégration OpenAI de HA ne propose pas d'URL dans son interface.
+{% endif %}
     volumes: # Données persistantes.
       - "{{ home_assistant_config_dir }}:/config" # Configuration et base de données.
   whisper: # Reconnaissance vocale : voix vers texte, sur CPU.

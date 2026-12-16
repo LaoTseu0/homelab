@@ -13,3 +13,4 @@ home_assistant_whisper_data_dir: /srv/wyoming/whisper # Modèles téléchargés 
 home_assistant_whisper_model: small-int8 # Modèle de reconnaissance vocale.
 home_assistant_piper_data_dir: /srv/wyoming/piper # Voix téléchargées par Piper.
 home_assistant_piper_voice: fr_FR-siwis-medium # Voix de synthèse.
+home_assistant_openai_base_url: "" # API compatible OpenAI utilisée par l'intégration OpenAI de HA (variable OPENAI_BASE_URL) ; vide = api.openai.com. S'applique à toute l'intégration.
