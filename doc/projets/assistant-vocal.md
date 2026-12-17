@@ -7,12 +7,15 @@ status: proposed
 
 # Projet : assistant vocal
 
-**Statut :** brainstorm en cours sur la cible. Une première étape fonctionne depuis le 16 décembre 2026 : le satellite ESPHome détecte « Okay Nabu », et Home Assistant enchaîne Whisper, un agent de conversation et Piper sur `lab-studio`. L'agent vocal, qui envoie seulement le prompt choisi et la conversation en cours à llama-server sur `lab-forge`, est écrit ; son premier déploiement reste à faire ([décision 007](../decisions/007-agent-vocal.md), [parcours vocal](../architecture/parcours-des-requetes.md#3-requête-vocale)).
+**Statut :** brainstorm en cours sur la cible. Une première étape fonctionne depuis le 16 décembre 2026 : le satellite ESPHome détecte « Okay Nabu », et Home Assistant enchaîne Whisper, un agent de conversation et Piper sur `lab-studio`. Le 17 décembre, l'agent vocal a été réécrit pour appeler kubo, le harness, au lieu de llama-server. Le déploiement de l'agent et le premier lancement de kubo restent à faire ([décision 007](../decisions/007-agent-vocal.md), [parcours vocal](../architecture/parcours-des-requetes.md#3-requête-vocale)).
 
-## Étape actuelle : Home Assistant et l'agent vocal
+## Étape actuelle : Home Assistant, l'agent vocal et kubo
 
-- **Home Assistant porte encore la boucle vocale** : réception de l'audio, reconnaissance, synthèse et renvoi au satellite.
-- **L'agent vocal est le point de branchement du harness.** Aujourd'hui, il appelle llama-server. Quand le harness existera, il l'appellera à la place, sans changer le reste de la chaîne.
+- **Home Assistant porte encore la boucle vocale** : réception de l'audio, reconnaissance, synthèse et renvoi au satellite. Il ne sert à rien d'autre : pas de domotique pour l'instant.
+- **L'agent vocal ne fait que relayer.** Il envoie la phrase reconnue et l'identifiant de la conversation à kubo, puis rend la réponse finale à la synthèse vocale.
+- **Kubo est le cerveau.** `harness serve` tourne dans un conteneur sur `lab-studio`, publié seulement sur `127.0.0.1:8790`. Il impose la persona `vocal`, garde l'historique, appelle Qwen4 sur `lab-forge` et lit la mémoire Supra en lecture seule (`supra_search`, `supra_read`). La réflexion et les appels d'outils restent dans kubo.
+- **Le conteneur évite d'installer Node.js sur l'hôte.** L'image est construite sur `lab-studio` depuis le clone de `kubo.git`. Supra est cloné depuis `supra.git` et monté en lecture seule.
+- **Limites acceptées :** pas de streaming, pas de tâche de plus de 60 secondes, aucune confirmation possible (la persona n'en a pas besoin), pas d'authentification (le port n'écoute que sur la boucle locale). Kubo est lancé à la main, sans rôle Ansible.
 - **Écart avec la piste retenue :** c'est encore Home Assistant, et non le harness, qui reçoit la voix. Le front vocal du harness (VAD, STT, identification du locuteur) reste à construire.
 
 ## Piste retenue : le harness pilote la boucle vocale

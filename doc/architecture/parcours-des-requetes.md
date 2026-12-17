@@ -23,7 +23,7 @@ flowchart LR
     sat["Satellite vocal · Wi-Fi"]
 
     subgraph studio["lab-studio · toujours allumé"]
-        harness["Harness · cible"]
+        harness["Kubo · harness serve, conteneur"]
         ha["Home Assistant"]
         petit["Petit modèle · RTX 2060"]
     end
@@ -38,8 +38,7 @@ flowchart LR
 
     ui -->|"texte"| harness
     sat -->|"audio"| ha
-    ha -->|"texte transcrit"| harness
-    ha -->|"/v1 · agent vocal, en attendant le harness"| gros
+    ha -->|"texte transcrit · agent vocal"| harness
     harness -->|"domotique"| ha
     harness -->|"/v1 · traitements légers"| petit
     harness -->|"/v1 · gros modèles"| gros
@@ -90,7 +89,7 @@ sequenceDiagram
 
 ## 3. Requête vocale
 
-**Statut :** en place jusqu’à Home Assistant : le satellite ESPHome, Whisper et Piper fonctionnent depuis le 16 décembre 2026. L’agent vocal, qui envoie le texte à llama-server, est dans le rôle `home_assistant` depuis la même date ; son premier déploiement reste à faire. Le harness reste une cible : il remplacera llama-server comme destination de l’agent vocal ([projet assistant vocal](../projets/assistant-vocal.md), [décision 007](../decisions/007-agent-vocal.md)).
+**Statut :** en place jusqu’à Home Assistant : le satellite ESPHome, Whisper et Piper fonctionnent depuis le 16 décembre 2026. Le 17 décembre, l’agent vocal a été réécrit pour envoyer la phrase à kubo, le harness, au lieu de llama-server. Kubo tourne dans un conteneur sur `lab-studio` (`harness serve`, persona `vocal`) et appelle llama-server de `lab-forge`. Le déploiement de l’agent et le premier lancement de kubo, à la main, restent à faire ([projet assistant vocal](../projets/assistant-vocal.md), [décision 007](../decisions/007-agent-vocal.md)).
 **Déclencheur :** « Okay Nabu », détecté par le satellite lui-même (microWakeWord).
 
 ```mermaid
@@ -99,6 +98,7 @@ sequenceDiagram
     participant HA as Home Assistant · lab-studio
     participant STT as Whisper · lab-studio
     participant A as Agent vocal · dans Home Assistant
+    participant K as Kubo · conteneur · lab-studio
     participant L as llama-server · lab-forge
     participant TTS as Piper · lab-studio
     S->>S: détection du mot d’activation
@@ -106,8 +106,12 @@ sequenceDiagram
     HA->>STT: audio
     STT-->>HA: texte
     HA->>A: texte, comme agent de conversation
-    A->>L: /v1/chat/completions
-    L-->>A: réponse
+    A->>K: POST /conversations/{id}/messages · 127.0.0.1:8790
+    loop boucle d’agent
+        K->>L: /v1/chat/completions · outils Supra
+        L-->>K: réflexion, appels d’outils, réponse
+    end
+    K-->>A: réponse finale seule
     A-->>HA: réponse texte
     HA->>TTS: réponse texte
     TTS-->>HA: audio
@@ -125,17 +129,19 @@ sequenceDiagram
     participant T as llama-server · Qwen3-TTS · RTX 2060
     HA->>STT: audio · Wyoming 10301
     STT-->>HA: texte
-    Note over HA: agent vocal et llama-server de lab-forge, comme ci-dessus
+    Note over HA: agent vocal, kubo et llama-server de lab-forge, comme ci-dessus
     HA->>V: réponse texte
     V->>T: /tts · texte, langue et extrait SIWIS
     T-->>V: WAV 24 kHz
     V-->>HA: audio
 ```
 
-**Ce que reçoit le modèle :** le prompt système réglé dans l’intégration, les derniers échanges de la conversation en cours (3 par défaut, texte seul), puis la phrase reconnue. Rien d’autre : ni outils, ni liste d’entités, ni instructions de Home Assistant. La réflexion du modèle est coupée par défaut (`enable_thinking: false`). Chaque mot d’activation ouvre une nouvelle conversation. La requête et la réponse brutes apparaissent dans le Débogage de l’assistant. Code : [agent_vocal](../../ansible/roles/home_assistant/files/custom_components/agent_vocal/conversation.py).
-**Domotique :** l’agent vocal n’a pas d’outils et ne pilote aucun appareil. Une commande domotique n’aboutit que si l’assistant traite d’abord les phrases qu’il reconnaît (option « Préférer traiter les commandes localement »).
-**Données :** la configuration de Home Assistant, dont ses assistants et ses intégrations, est dans son `.storage` sur `lab-studio` ([Configuration de Home Assistant](../exploitation/configuration-home-assistant.md)). La conservation éventuelle de l’audio ou des transcriptions reste à vérifier.
-**Si `lab-forge` est indisponible, ou si llama-server est arrêté :** l’agent vocal répond « Le modèle ne répond pas. ». Le repli sur Ollama de la 2060 n’existe plus depuis l’arrêt d’Ollama ([décision 009](../decisions/009-chaine-audio-de-la-2060.md)).
+**Ce que reçoit kubo :** la phrase reconnue et l’identifiant de la conversation de Home Assistant, rien d’autre. Kubo ouvre une conversation au premier message de cet identifiant et la ferme après 5 minutes sans message. Chaque mot d’activation ouvre une nouvelle conversation. La requête et la réponse brutes apparaissent dans le Débogage de l’assistant. Code : [agent_vocal](../../ansible/roles/home_assistant/files/custom_components/agent_vocal/conversation.py).
+**Ce que reçoit le modèle :** le prompt système de la persona `vocal` (texte simple, en français, sans perte de précision), l’historique de la conversation kubo, la phrase reconnue et deux outils en lecture seule : `supra_search` et `supra_read`, sur la mémoire Supra. Kubo ne transmet pas `enable_thinking` : le modèle réfléchit selon son réglage par défaut. La réflexion et les appels d’outils restent dans kubo ; Home Assistant ne reçoit que le texte final. L’agent vocal attend au plus 60 secondes.
+**Domotique :** ni l’agent vocal ni kubo ne pilotent d’appareil. Une commande domotique n’aboutit que si l’assistant traite d’abord les phrases qu’il reconnaît (option « Préférer traiter les commandes localement »).
+**Données :** la configuration de Home Assistant, dont ses assistants et ses intégrations, est dans son `.storage` sur `lab-studio` ([Configuration de Home Assistant](../exploitation/configuration-home-assistant.md)). L’adresse de kubo y est saisie, pas dans Ansible. Kubo range ses réglages, ses sessions et ses journaux dans `/srv/kubo/data`, et lit la mémoire Supra dans un clone de `supra.git`, monté en lecture seule. La conservation éventuelle de l’audio ou des transcriptions par Home Assistant reste à vérifier.
+**Si `lab-forge` est indisponible, ou si llama-server est arrêté :** kubo renonce après trois nouveaux essais. Si la machine ne répond pas du tout, le délai de 60 secondes de l’agent vocal peut expirer avant. Dans les deux cas, l’agent vocal répond « Le modèle ne répond pas. ». Le repli sur Ollama de la 2060 n’existe plus depuis l’arrêt d’Ollama ([décision 009](../decisions/009-chaine-audio-de-la-2060.md)).
+**Si kubo est arrêté :** l’agent vocal répond aussi « Le modèle ne répond pas. ».
 **Si llama-server de `lab-studio` est arrêté :** l’assistant d’essai reste muet, et le Débogage montre l’échec de Voix llama. L’assistant Whisper et Piper continue de répondre.
 
 ## 4. Période d’essai sur `lab-forge`
@@ -149,7 +155,7 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 |---|---|
 | 1. Requête texte | Indisponible avec le modèle habituel. Les réponses viennent du modèle en essai, ou le harness se rabat sur la 2060 |
 | 2. Petit traitement | Inchangé |
-| 3. Requête vocale | L’agent vocal répond avec le modèle en essai, s’il est servi sur le port 8080 sous le même nom ; sinon, il répond « Le modèle ne répond pas. » |
+| 3. Requête vocale | Kubo répond avec le modèle en essai, s’il est servi sur le port 8080 avec l’API `/v1` ; sinon, l’agent vocal répond « Le modèle ne répond pas. » |
 
 **Changer de modèle ou de moteur :** le harness appelle toujours l’API `/v1`. Seuls l’adresse ou le nom du modèle changent : port 8080 pour llama-server, 11434 pour Ollama, le bac à sable. Un autre moteur compatible OpenAI, comme vLLM, peut remplacer llama-server le temps de l’essai.
 **Revenir à la production :** arrêter le moteur d’essai, puis redémarrer llama-server avec le modèle déclaré dans Ansible, selon la procédure [Moteurs de lab-forge](../exploitation/moteurs-de-lab-forge.md).
@@ -157,9 +163,9 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 ## À préciser
 
 - L’interface utilisée pour les requêtes texte.
-- Le harness : techno, dépôt et emplacement sur `lab-studio`.
-- L’accès du harness au second cerveau : clone Git ou montage Samba.
-- Le comportement du harness quand `lab-forge` ne répond pas.
+- Le déploiement de kubo par Ansible : il est lancé à la main dans un conteneur, sans rôle ni image dans le registry.
+- L’accès du harness au second cerveau : clone Git ou montage Samba. La voix ne lit que la mémoire Supra.
+- Le comportement du harness quand `lab-forge` ne répond pas, au-delà de l’erreur actuelle.
 
 **Pour vérifier** — `ansible/host_vars/lab-studio.yml`, `ansible/host_vars/lab-forge.yml`, `ansible/roles/home_assistant/files/custom_components/agent_vocal/`, `ansible/roles/home_assistant/files/custom_components/voix_llama/`.
 

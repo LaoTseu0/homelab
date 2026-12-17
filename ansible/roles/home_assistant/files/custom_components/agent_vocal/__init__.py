@@ -1,7 +1,7 @@
 """Agent vocal : agent de conversation minimal pour Home Assistant.
 
-Il transmet la phrase reconnue à une API compatible OpenAI (/chat/completions),
-avec seulement le prompt système choisi et l'historique de la conversation en cours.
+Il transmet la phrase reconnue à kubo (harness serve), avec l'identifiant de la conversation.
+Kubo garde l'historique, impose la persona, appelle le modèle et ses outils, puis rend la réponse finale.
 Ni outils, ni liste d'entités, ni instructions ajoutées par Home Assistant.
 """
 

@@ -3,18 +3,11 @@
     "step": {
       "user": {
         "title": "Voice agent",
-        "description": "Conversation agent that only sends the system prompt, the current conversation and the recognized sentence to the model.",
+        "description": "Conversation agent that only sends the recognized sentence to kubo (harness serve). Kubo keeps the history and returns the final answer.",
         "data": {
-          "url": "OpenAI-compatible API URL",
-          "model": "Model",
-          "prompt": "System prompt",
-          "think": "Let the model think",
-          "max_history": "Previous exchanges sent"
+          "url": "Kubo URL"
         }
       }
-    },
-    "error": {
-      "cannot_connect": "The API does not answer on /models"
     }
   },
   "options": {
@@ -22,16 +15,9 @@
       "init": {
         "title": "Voice agent",
         "data": {
-          "url": "OpenAI-compatible API URL",
-          "model": "Model",
-          "prompt": "System prompt",
-          "think": "Let the model think",
-          "max_history": "Previous exchanges sent"
+          "url": "Kubo URL"
         }
       }
-    },
-    "error": {
-      "cannot_connect": "The API does not answer on /models"
     }
   }
 }

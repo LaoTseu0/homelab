@@ -50,7 +50,7 @@ home_assistant_images: # Images amd64 de la stack Home Assistant, une par servic
   openwakeword: "{{ registry_pull_endpoint }}/studio/openwakeword@sha256:271ff3b56c13f400f7ced56b962fbc02de3cf5e5f34dc65d75ca63b4789de166" # Mot de réveil.
   parakeet: "{{ registry_pull_endpoint }}/studio/wyoming-onnx-asr@sha256:1dc020adaf10808c392604bb0a8937ad800a872ef460b7fccaf4eaefc2756c79" # Reconnaissance vocale Parakeet ; alceasan/wyoming-onnx-asr v0.7.0, amd64.
 home_assistant_wake_word: hey_jarvis # Modèle préentraîné d'openWakeWord ; en changer modifie la phrase à prononcer.
-home_assistant_custom_components: [agent_vocal, voix_llama] # Agent de conversation vers llama-server de lab-forge, et synthèse vocale par llama-server de lab-studio.
+home_assistant_custom_components: [agent_vocal, voix_llama] # Agent de conversation vers kubo (harness serve, 127.0.0.1:8790), et synthèse vocale par llama-server de lab-studio.
 home_assistant_tts_reference: /srv/models/voix/references/siwis-fr-24k/extraits/siwis-reference-01.wav # Voix SIWIS, 17 s (décision 008) ; copiée pour voix_llama et jointe au préchauffage.
 home_assistant_openai_base_url: "http://{{ lab_forge_address }}:8080/v1" # llama-server de lab-forge (port llama_server_port) : l'intégration OpenAI de HA parle à Qwen4 au lieu d'api.openai.com.
 
