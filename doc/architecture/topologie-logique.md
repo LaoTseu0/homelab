@@ -9,46 +9,71 @@ status: current
 
 ## Réseaux et accès
 
+Les échanges sont répartis en trois schémas, un par usage, pour que les liens ne se croisent pas.
+
+### Sortie vers Internet et relais SMB
+
 ```mermaid
-flowchart TD
-    internet["Internet"]
+flowchart LR
+	subgraph homelab["homelab"]
+    lab["PC admin · NAS · lab-studio · lab-forge · clients Wi-Fi"]
+	end
 
-    subgraph maison["Réseau Maison"]
-        bbox["Bbox · passerelle et DHCP"]
-        phones["Téléphones autorisés"]
-    end
-
-    subgraph passerelle["Pi 4 · lab-rpi4-1"]
-        routage["NetworkManager · NAT IPv4 et relais DNS"]
+    subgraph passerelle["Passerelle · lab-rpi4-1"]
+        routage["NetworkManager<br/>NAT IPv4<br/>relais DNS<br/>DHCP homelab"]
         proxy["HAProxy · relais SMB"]
     end
 
-    subgraph lab["Réseau Homelab"]
-        admin["PC admin · Windows et WSL"]
-        nas["NAS · Pi 5"]
-        studio["lab-studio"]
-        forge["lab-forge"]
-        wifi["Clients Wi-Fi · via le point d’accès"]
+    subgraph maison["Réseau Maison"]
+        bbox["Bbox · passerelle et DHCP maison"]
+        phones["Téléphones autorisés"]
     end
 
-    admin -->|"Accès Internet et DNS"| routage
-    nas -->|"Accès Internet et DNS"| routage
-    studio -->|"Accès Internet et DNS"| routage
-    forge -->|"Accès Internet et DNS"| routage
-    wifi -->|"Accès Internet et DNS"| routage
+    internet["Internet"]
+
+    homelab -->|"Accès Internet et DNS"| routage
     routage --> bbox
     bbox --> internet
     phones -->|"SMB"| proxy
-    proxy -->|"SMB · après filtrage IP"| nas
+    proxy -->|"SMB · après filtrage IP"| homelab
+```
+
+### Administration depuis le PC admin
+
+```mermaid
+flowchart LR
+    admin["PC admin · Windows et WSL"]
+    pi4["Pi 4 · lab-rpi4-1"]
+    nas["NAS · Pi 5"]
+    studio["lab-studio"]
+    forge["lab-forge"]
+
+    admin -->|"SSH Ansible"| pi4
     admin -->|"SSH Ansible et SMB direct"| nas
-    admin -->|"SSH Ansible"| passerelle
     admin -->|"SSH Ansible et interfaces web"| studio
     admin -->|"SSH Ansible et API LLM"| forge
-    studio -->|"Git sur SSH et pull du registry en TLS"| nas
-    forge -->|"Pull du registry en TLS"| nas
-    nas -->|"Prometheus · métriques 9100, 9835"| studio
-    nas -->|"Prometheus · métriques 9100, 9835, 8080"| forge
-    nas -->|"Prometheus · métriques 9100"| passerelle
+```
+
+### Services du NAS : registry, Git et métriques
+
+```mermaid
+flowchart LR
+    studio["lab-studio"]
+    forge["lab-forge"]
+	pi4["Pi 4 · lab-rpi4-1"]
+
+    subgraph nas["NAS · Pi 5"]
+        registry["Registry · TLS"]
+        git["Git sur SSH"]
+        prom["Prometheus"]
+    end
+
+    studio -->|"Pull d’images"| registry
+    forge -->|"Pull d’images"| registry
+    studio -->|"Git"| git
+    prom -.->|"9100, 9835"| studio
+    prom -.->|"9100, 9835, 8080"| forge
+    prom -.->|"9100"| pi4
 ```
 
 Le Pi 4 fournit aussi le DHCP du Homelab. Pour le SMB relayé, HAProxy vérifie l’adresse source et Samba vérifie ensuite le compte et les droits du partage. Le registry du NAS dispose d’un point d’accès de publication et d’un point d’accès de lecture. Tous deux utilisent le même stockage d’images. Le NAS télécharge aussi les images de Prometheus et de Grafana depuis son propre registry. Prometheus, sur le NAS, lit les métriques des quatre machines : node_exporter (9100) partout, les GPU (9835) sur les deux tours et llama-server (8080) sur `lab-forge`.
