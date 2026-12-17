@@ -42,6 +42,12 @@ Parakeet v3 en int8, sur le CPU, avec `onnx-asr` 0.11.0 (image `wyoming-onnx-asr
 | Fichiers de la révision `52f237ef` du dépôt ONNX (17 décembre 2026) | transcription vide ou absurde |
 | Fichiers de la révision `96a516af` (février 2026) | transcription correcte |
 
+Cause probable de l’écart : la révision `52f237ef` fait partie d’un nouvel export du modèle, publié les 16 et 17 décembre 2026, et non d’une copie abîmée :
+
+- La fiche du dépôt annonce une meilleure précision, un int8 refait et des fichiers fp16 pour CUDA.
+- Elle renvoie vers l’export précédent, rangé sous l’étiquette `onnx-asr-v0.13`. Les fichiers de `96a516af` en font partie.
+- Le nouvel export vise donc une version d’`onnx-asr` postérieure à 0.13. L’image embarque 0.11.0, et la dernière version publiée sur PyPI, le 17 décembre 2026, est 0.13.0.
+
 ## Options examinées
 
 - **Passerelle [wyoming_openai](https://github.com/roryeckel/wyoming_openai) vers `/v1/audio/speech`**, l’extrait passé par `TTS_EXTRA_BODY`. Écartée.
@@ -85,7 +91,8 @@ Parakeet v3 en int8, sur le CPU, avec `onnx-asr` 0.11.0 (image `wyoming-onnx-asr
 - **Suite :**
   - après la comparaison, Parakeet passe sur le port 10300 et Whisper et Piper sont retirés ;
   - monter `/root/.nv` sur l’hôte supprimerait les 76 s après toute recréation ;
-  - Pocket TTS avec SIWIS intégrée reste à écouter.
+  - Pocket TTS avec SIWIS intégrée reste à écouter ;
+  - le nouvel export de Parakeet, et son fp16 pour la 2060, sera à réessayer quand une image de `wyoming-onnx-asr` embarquera un `onnx-asr` qui le lit.
 
 Sources : [doc TTS de llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal/tts.md) · [`/tts` dans le README du serveur](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [options de llama.cpp, `common/arg.cpp`](https://github.com/ggml-org/llama.cpp/blob/master/common/arg.cpp) · [wyoming-onnx-asr, fork alceasan](https://github.com/alceasan/wyoming-onnx-asr) · [Parakeet v3 ONNX](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx) · [wyoming_openai](https://github.com/roryeckel/wyoming_openai)
 
