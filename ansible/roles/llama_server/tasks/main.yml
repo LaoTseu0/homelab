@@ -72,7 +72,7 @@
     that: (item.stdout | default('') | trim) == item.item.sha256 # Le témoin existe et porte la somme déclarée.
     fail_msg: >- # Message affiché en cas d'échec.
       {{ item.item.path }} manque ou ne correspond pas à la somme déclarée.
-      Télécharger le modèle avec : ansible-playbook playbooks/lab-forge.yml --ask-vault-pass --tags llama_server -e llama_server_download=true
+      Télécharger le modèle avec : ansible-playbook playbooks/{{ inventory_hostname }}.yml --ask-vault-pass --tags llama_server -e llama_server_download=true
     quiet: true # N'affiche rien quand le fichier est bon.
   loop: "{{ llama_server_witnesses.results }}" # Un résultat par fichier déclaré.
   loop_control: # Réglages de la boucle.
@@ -167,6 +167,7 @@
     build: never # Utilise l'image publiée.
     wait: false # Le chargement du modèle est attendu par la tâche suivante, sur /health.
     remove_orphans: false # Ne retire aucun conteneur non déclaré.
+  register: llama_server_compose_up # Mémorise si le conteneur a été créé, recréé ou démarré.
   when: # Toutes les conditions doivent être vraies.
     - llama_server_start | bool or llama_server_running # Un service arrêté volontairement reste arrêté.
     - not ansible_check_mode or not llama_server_compose_file.changed # En simulation, Compose lirait l'ancien fichier.
@@ -182,4 +183,19 @@
   delay: 5 # Secondes entre deux tentatives.
   when: # Toutes les conditions doivent être vraies.
     - llama_server_start | bool or llama_server_running # Seulement si le service a été démarré ou mis à jour.
+    - not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.
+
+- name: Préchauffer le moteur avec une première requête # Un conteneur neuf compile ses noyaux CUDA au premier appel : 76 s sur la RTX 2060.
+  ansible.builtin.uri: # Module qui envoie une requête HTTP.
+    url: "http://{{ llama_server_listen_ip }}:{{ llama_server_port }}{{ llama_server_warmup.path }}" # Point d'API choisi, ex. /tts.
+    method: POST # Requête de génération.
+    body_format: "{{ llama_server_warmup.body_format | default('json') }}" # json, ou form-multipart pour joindre un fichier.
+    body: "{{ llama_server_warmup.body }}" # Contenu de la requête.
+    remote_src: true # Les fichiers joints (filename) sont lus sur l'hôte, pas sur le PC admin.
+    status_code: 200 # Réponse attendue.
+    timeout: "{{ llama_server_warmup_timeout }}" # Secondes accordées à cette première génération.
+    use_proxy: false # Connexion directe.
+  when: # Toutes les conditions doivent être vraies.
+    - llama_server_warmup | length > 0 # Préchauffage déclaré pour ce modèle.
+    - llama_server_compose_up is changed # Conteneur créé, recréé ou démarré : son cache de noyaux CUDA est vide ou ancien.
     - not ansible_check_mode # En simulation, le conteneur n'a pas été modifié.

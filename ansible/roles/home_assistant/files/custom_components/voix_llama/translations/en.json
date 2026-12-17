@@ -1,0 +1,35 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Llama voice",
+        "description": "Text-to-speech through the /tts endpoint of llama-server, with the voice of a clip sent with each sentence.",
+        "data": {
+          "url": "llama-server URL",
+          "reference": "Voice clip",
+          "language": "Default language"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "llama-server does not answer on /health",
+      "reference_not_found": "No clip at this path"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Llama voice",
+        "data": {
+          "url": "llama-server URL",
+          "reference": "Voice clip",
+          "language": "Default language"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "llama-server does not answer on /health",
+      "reference_not_found": "No clip at this path"
+    }
+  }
+}

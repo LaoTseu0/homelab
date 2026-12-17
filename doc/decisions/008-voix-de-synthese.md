@@ -7,7 +7,7 @@ status: accepted
 
 # 008 — Donner à l’assistant la voix SIWIS
 
-**Statut :** expérimental. Décidé le 17 décembre 2026 ; voix de référence extraite, synthèse à tester sur la 2060.
+**Statut :** expérimental. Décidé le 17 décembre 2026 ; extrait `siwis-reference-01` retenu, mise en œuvre par la [décision 009](009-chaine-audio-de-la-2060.md).
 **Date :** décembre 2026.
 
 ## Contexte
@@ -86,6 +86,15 @@ pipx run extraire-reference-siwis.py /srv/models/voix/references/siwis-fr-24k/da
 ```
 
 Restent à faire : écouter les candidats et en garder un, copier le modèle et la référence sur `lab-studio`, puis mesurer la qualité et la VRAM.
+
+### Amendement du 17 décembre 2026 : clonage par empreinte
+
+Les essais sur la 2060 ont changé deux points de cette fiche. La suite est dans la [décision 009](009-chaine-audio-de-la-2060.md).
+
+- **Pas de mode ICL avec ce mmproj.** Le mmproj Q8_0 de ggml-org ne contient pas l’encodeur du tokenizer audio. La transcription de l’extrait ne sert donc pas : le clonage passe par l’empreinte vocale seule, calculée à partir de l’extrait.
+- **L’extrait accompagne chaque requête.** llama-server n’a pas d’option pour fixer une voix au démarrage, et Qwen3-TTS Base n’a aucune voix prédéfinie.
+- **Extrait retenu : `siwis-reference-01.wav`**, 17 s, envoyé en entier.
+- **VRAM mesurée : 3,8 Go** pour llama-server avec le Q8_0 et son mmproj, au lieu des 2,8 Go estimés plus haut. Parakeet tourne sur le CPU et ne prend pas de VRAM.
 
 Sources : [doc TTS de llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal/tts.md) · [README du serveur llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [Qwen3-TTS 1.7B GGUF](https://huggingface.co/ggml-org/Qwen3-TTS-12Hz-1.7B-Base-GGUF) · [SIWIS 24 kHz](https://huggingface.co/datasets/Rcarvalo/siwis-fr-24k) · [base SIWIS d’origine](https://datashare.ed.ac.uk/handle/10283/2353) · [TTS français pour agent vocal, micdrop](https://micdrop.dev/blog/french-text-to-speech-voice-agent) · [comparatif TTS français, gouthiere.be](https://benoit.gouthiere.be/guides/gpu-cloud-ia/audio-ia-gpu-cloud/tts-open-source-comparatif/) · [Phonon, Gradium](https://gradium.ai/blog/release-phonon-open-weight) · [Pocket TTS, Kyutai](https://github.com/kyutai-labs/pocket-tts)
 

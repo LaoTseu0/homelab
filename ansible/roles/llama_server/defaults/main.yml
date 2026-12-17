@@ -5,7 +5,8 @@
 #   llama_server_model_repo     : dépôt Hugging Face du modèle, ex. unsloth/Qwen4-35B-A3B-GGUF.
 #   llama_server_model_revision : commit Hugging Face figé, 40 caractères hexadécimaux.
 #   llama_server_model_files    : fichiers GGUF du modèle, chacun avec son chemin dans le dépôt (path) et sa somme SHA-256 (sha256).
-#                                 Le premier est passé à --model ; llama.cpp charge les suivants (découpage en plusieurs fichiers).
+#                                 Le premier est passé à --model. llama.cpp charge seul les suivants d'un modèle découpé ;
+#                                 les autres, comme un mmproj, sont désignés dans llama_server_model_args.
 #
 # Le rôle exige Docker (rôle docker), un GPU NVIDIA utilisable par Docker (rôle nvidia_gpu) et l'accès au registry (rôle registry_client).
 # Décision 006 : le rôle installe le moteur sans le démarrer, et ne télécharge un modèle que sur demande (llama_server_download).
@@ -20,6 +21,8 @@ llama_server_start: false # true : démarre le service à chaque run. false : in
 llama_server_download: false # true : télécharge les fichiers du modèle qui manquent ou diffèrent. À passer avec -e, jamais dans host_vars.
 llama_server_download_timeout: 120 # Secondes sans réponse avant d'abandonner un téléchargement ; un gros fichier peut durer bien plus longtemps au total.
 llama_server_health_retries: 60 # Essais de /health après un démarrage, espacés de 5 secondes : le chargement d'un gros modèle prend du temps.
+llama_server_warmup: {} # Requête envoyée après /health quand le conteneur vient d'être créé ou démarré : path, body_format (json par défaut), body. Vide = pas de préchauffage.
+llama_server_warmup_timeout: 180 # Secondes accordées à la requête de préchauffage.
 
 llama_server_alias: local-llm # Nom du modèle vu par les clients de l'API.
 llama_server_ctx_size: 32768 # Contexte total, en tokens.

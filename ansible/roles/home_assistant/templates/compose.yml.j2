@@ -38,3 +38,25 @@ services: # Conteneurs du projet Compose.
     ports: # Ports publiés sur l'hôte.
       - "10400:10400" # Protocole Wyoming, utilisé par le satellite.
     command: ["--preload-model", "{{ home_assistant_wake_word }}"] # Modèle de mot de réveil chargé au démarrage.
+  parakeet: # Reconnaissance vocale : voix vers texte, Parakeet v3 en ONNX sur CPU.
+    image: "{{ home_assistant_images.parakeet }}" # Image fixée par digest dans les variables de l'hôte.
+    container_name: parakeet # Nom fixe du conteneur.
+    restart: unless-stopped # Redémarre le conteneur sauf s'il a été arrêté volontairement.
+    ports: # Ports publiés sur l'hôte.
+      - "{{ home_assistant_parakeet_port }}:10300" # Protocole Wyoming, utilisé par Home Assistant.
+    volumes: # Dossiers de l'hôte montés dans le conteneur.
+      - type: bind # Montage direct d'un dossier de l'hôte.
+        source: "{{ home_assistant_parakeet_dir }}" # Modèle copié à la main, vérifié par le rôle.
+        target: "/data/{{ home_assistant_parakeet_model }}" # Dossier où le serveur cherche ce modèle : rien n'est téléchargé.
+        read_only: true # Le serveur ne fait que lire le modèle.
+        bind: # Options du montage.
+          create_host_path: false # Exige que le modèle soit déjà en place.
+    command: # Options du serveur wyoming-onnx-asr.
+      - --model-multilingual # Modèle multilingue : toutes les langues vont vers lui.
+      - "{{ home_assistant_parakeet_model }}" # Parakeet TDT 0.6B v3, 25 langues européennes.
+      - --quantization # Variante des poids.
+      - "{{ home_assistant_parakeet_quantization }}" # Valeur de home_assistant_parakeet_quantization.
+      - --default-language # Langue quand Home Assistant n'en envoie pas.
+      - "{{ home_assistant_language }}" # Valeur de home_assistant_language.
+      - --uri # Adresse d'écoute dans le conteneur.
+      - tcp://0.0.0.0:10300 # Port interne, publié sous home_assistant_parakeet_port.

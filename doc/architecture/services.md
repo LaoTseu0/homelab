@@ -42,9 +42,12 @@ Installés avec Raspberry Pi OS, sans rôle Ansible : le serveur SSH, avahi-daem
 ## Tour — `lab-studio`
 
 - Docker
-- Ollama : un petit modèle de conversation et un modèle d’embeddings sur la 2060, en conteneur
+- Ollama : un petit modèle de conversation et un modèle d’embeddings, en conteneur. **Arrêté** depuis la [décision 009](../decisions/009-chaine-audio-de-la-2060.md) (`ollama_start: false`) : la 2060 sert à la synthèse vocale
+- llama.cpp (`llama-server`) : synthèse vocale Qwen3-TTS 1.7B (Q8_0) sur la 2060, en conteneur, démarré en permanence et préchauffé par Ansible ([procédures](../exploitation/chaine-audio.md)). Écrit le 17 décembre 2026, premier déploiement à faire
 - Home Assistant et sa chaîne vocale : Whisper et Piper, en conteneurs. openWakeWord est encore déployé mais ne sert plus : le satellite détecte lui-même le mot d’activation
+- Parakeet v3 : reconnaissance vocale en Wyoming, sur le CPU, en conteneur, en essai à côté de Whisper ([décision 009](../decisions/009-chaine-audio-de-la-2060.md))
 - Agent vocal : intégration personnalisée de Home Assistant, déposée par le rôle `home_assistant`, qui envoie la phrase reconnue à llama-server sur `lab-forge` ([décision 007](../decisions/007-agent-vocal.md)). Écrit le 16 décembre 2026, premier déploiement à faire
+- Voix llama : intégration personnalisée de Home Assistant, déposée par le rôle `home_assistant`. Elle fait lire les réponses par llama-server de `lab-studio`, avec la voix SIWIS ([décision 009](../decisions/009-chaine-audio-de-la-2060.md))
 - Variable `OPENAI_BASE_URL` du conteneur Home Assistant : redirige l’intégration OpenAI de Home Assistant vers llama-server, au lieu d’api.openai.com
 - wyoming-satellite : ancien satellite USB relié à Home Assistant, désactivé (`wyoming_satellite_active: false`)
 - node_exporter : métriques du système

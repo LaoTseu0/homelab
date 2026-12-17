@@ -87,9 +87,11 @@ flowchart LR
     subgraph studio["lab-studio"]
         ha["Home Assistant"]
         agent["Agent vocal · intégration personnalisée"]
+        voix["Voix llama · intégration personnalisée"]
         whisper["Whisper"]
         piper["Piper"]
-        ollama["Ollama"]
+        parakeet["Parakeet · CPU"]
+        tts["llama-server · Qwen3-TTS · RTX 2060"]
     end
 
     llama["llama-server · lab-forge"]
@@ -98,12 +100,14 @@ flowchart LR
     sat -->|"Audio de la réponse · HTTP 8123"| ha
     ha -->|"Wyoming · transcription"| whisper
     ha -->|"Wyoming · synthèse vocale"| piper
+    ha -.->|"Wyoming · transcription · essai"| parakeet
     ha --> agent
     agent -->|"/v1/chat/completions · 8080"| llama
-    ha -.->|"Autres assistants · API Ollama"| ollama
+    ha -.-> voix
+    voix -.->|"/tts · 8080 · essai"| tts
 ```
 
-Les flèches indiquent quel composant initie chaque échange. Le satellite détecte lui-même le mot d’activation : openWakeWord, encore déployé sur `lab-studio`, ne sert plus. L’agent vocal tourne dans Home Assistant ; il est décrit dans [Parcours des requêtes](parcours-des-requetes.md#3-requête-vocale). Ollama reste disponible pour d’autres assistants de Home Assistant.
+Les flèches indiquent quel composant initie chaque échange. Le satellite détecte lui-même le mot d’activation : openWakeWord, encore déployé sur `lab-studio`, ne sert plus. L’agent vocal tourne dans Home Assistant ; il est décrit dans [Parcours des requêtes](parcours-des-requetes.md#3-requête-vocale). Les flèches pointillées sont l’assistant d’essai de la [décision 009](../decisions/009-chaine-audio-de-la-2060.md) : Parakeet et Voix llama, à la place de Whisper et Piper. Ollama est arrêté depuis cette décision.
 
 Les sous-réseaux, les adresses IP et les ports sont détaillés dans [Réseau](reseau.md).
 

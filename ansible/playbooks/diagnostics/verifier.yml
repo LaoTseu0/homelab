@@ -336,6 +336,7 @@
       - { nom: whisper, port: 10300 } # Reconnaissance vocale.
       - { nom: piper, port: 10200 } # Synthèse vocale.
       - { nom: openwakeword, port: 10400 } # Mot de réveil.
+      - { nom: parakeet, port: 10301 } # Reconnaissance vocale en essai (home_assistant_parakeet_port, décision 009).
 
   tasks: # Tâches du play.
     - name: Signaler les machines dont les services ne sont pas testés # Une machine éteinte est déjà signalée UNREACHABLE : inutile d'ajouter un échec par service.

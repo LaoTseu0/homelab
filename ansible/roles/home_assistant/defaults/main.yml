@@ -1,17 +1,28 @@
 # Interface du rôle home_assistant : valeurs par défaut, remplaçables dans host_vars ou group_vars.
 # Variables obligatoires, sans valeur par défaut :
 #   home_assistant_images    : dictionnaire des images fixées par digest, une par service
-#                              (homeassistant, whisper, piper, openwakeword).
+#                              (homeassistant, whisper, piper, openwakeword, parakeet).
 #   home_assistant_wake_word : modèle de mot de réveil préchargé par openWakeWord.
+# Les fichiers de Parakeet ne sont jamais téléchargés par le rôle : ils sont copiés à la main (doc/exploitation/chaine-audio.md).
 
 home_assistant_project: home-assistant # Nom du projet Compose ; Docker l'inscrit sur chaque conteneur.
 home_assistant_compose_dir: /srv/compose/home-assistant # Dossier qui contient le fichier Compose sur l'hôte.
 home_assistant_config_dir: /srv/homeassistant # Configuration et base de données de Home Assistant.
 home_assistant_timezone: Europe/Paris # Fuseau horaire du conteneur Home Assistant.
-home_assistant_language: fr # Langue reconnue par Whisper.
+home_assistant_language: fr # Langue reconnue par Whisper, et langue par défaut de Parakeet.
 home_assistant_whisper_data_dir: /srv/wyoming/whisper # Modèles téléchargés par Whisper.
 home_assistant_whisper_model: small-int8 # Modèle de reconnaissance vocale.
 home_assistant_piper_data_dir: /srv/wyoming/piper # Voix téléchargées par Piper.
 home_assistant_piper_voice: fr_FR-siwis-medium # Voix de synthèse.
+home_assistant_parakeet_port: 10301 # Port Wyoming publié pour Parakeet ; 10301 tant qu'il est essayé à côté de Whisper.
+home_assistant_parakeet_dir: /srv/models/voix/istupakov/parakeet-tdt-0.6b-v3-onnx # Modèle ONNX sur l'hôte, monté en lecture seule.
+home_assistant_parakeet_quantization: int8 # Variante des poids : int8 sur CPU ; les fichiers déclarés ci-dessous doivent correspondre.
+home_assistant_parakeet_files: # Fichiers exigés dans home_assistant_parakeet_dir, révision 96a516af du dépôt istupakov/parakeet-tdt-0.6b-v3-onnx.
+  - { path: config.json, sha256: 666903c76b9798caf2c210afd4f6cd60b08a8dbf9800ec8d7a3bc0d2148ac466 } # Type de modèle.
+  - { path: vocab.txt, sha256: d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d } # Vocabulaire.
+  - { path: nemo128.onnx, sha256: a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f } # Calcul des caractéristiques audio.
+  - { path: encoder-model.int8.onnx, sha256: 6139d2fa7e1b086097b277c7149725edbab89cc7c7ae64b23c741be4055aff09 } # Encodeur.
+  - { path: decoder_joint-model.int8.onnx, sha256: eea7483ee3d1a30375daedc8ed83e3960c91b098812127a0d99d1c8977667a70 } # Décodeur.
+home_assistant_tts_reference: "" # Extrait WAV de la voix de voix_llama, sur l'hôte ; copié dans <config>/voix_llama/reference.wav. Vide = rien à copier.
 home_assistant_custom_components: [] # Intégrations personnalisées à déposer, par nom de dossier dans files/custom_components/ du rôle (ex. agent_vocal).
 home_assistant_openai_base_url: "" # API compatible OpenAI utilisée par l'intégration OpenAI de HA (variable OPENAI_BASE_URL) ; vide = api.openai.com. S'applique à toute l'intégration.

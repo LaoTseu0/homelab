@@ -1,0 +1,45 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Voix llama",
+        "description": "Synthèse vocale par l'endpoint /tts de llama-server, avec la voix d'un extrait envoyé à chaque phrase.",
+        "data": {
+          "url": "URL de llama-server",
+          "reference": "Extrait de la voix",
+          "language": "Langue par défaut"
+        },
+        "data_description": {
+          "url": "Base du serveur, sans /tts. Exemple : http://lab-studio.home.arpa:8080",
+          "reference": "Fichier WAV vu par le conteneur Home Assistant ; déposé par Ansible dans /config/voix_llama/",
+          "language": "Langue utilisée quand la pipeline n'en demande pas"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "llama-server ne répond pas sur /health",
+      "reference_not_found": "Extrait introuvable à ce chemin"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Voix llama",
+        "data": {
+          "url": "URL de llama-server",
+          "reference": "Extrait de la voix",
+          "language": "Langue par défaut"
+        },
+        "data_description": {
+          "url": "Base du serveur, sans /tts",
+          "reference": "Fichier WAV vu par le conteneur Home Assistant ; relu à l'enregistrement",
+          "language": "Langue utilisée quand la pipeline n'en demande pas"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "llama-server ne répond pas sur /health",
+      "reference_not_found": "Extrait introuvable à ce chemin"
+    }
+  }
+}

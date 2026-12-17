@@ -13,7 +13,8 @@ Les choix techniques durables du homelab, une fiche par choix, avec son contexte
 | 005 | [Donner un Wi-Fi au réseau Homelab](005-wifi-du-homelab.md) | Expérimental, validé le 2 décembre 2026 ; isolation des clients à décider | Décembre 2026 | — |
 | 006 | [Servir les modèles de `lab-forge` avec llama.cpp](006-moteur-llm-de-lab-forge.md) | Expérimental, déployé le 5 décembre 2026 ; modèle à réévaluer au terme du plan de mesure | Décembre 2026 | Précise la 002 |
 | 007 | [Relier la voix au modèle par un agent de conversation maison](007-agent-vocal.md) | Expérimental, écrit le 16 décembre 2026 ; à réévaluer avec le harness | Décembre 2026 | S’appuie sur la 006 ; étape vers la piste du projet assistant vocal |
-| 008 | [Donner à l’assistant la voix SIWIS](008-voix-de-synthese.md) | Expérimental, décidé le 17 décembre 2026 ; synthèse à tester sur la 2060 | Décembre 2026 | Change l’usage de la 2060 prévu par le projet IA locale |
+| 008 | [Donner à l’assistant la voix SIWIS](008-voix-de-synthese.md) | Expérimental, décidé le 17 décembre 2026 ; extrait `siwis-reference-01` retenu | Décembre 2026 | Change l’usage de la 2060 prévu par le projet IA locale ; mise en œuvre par la 009 |
+| 009 | [Faire la voix de lab-studio avec Parakeet, Qwen3-TTS dans llama.cpp et une intégration maison](009-chaine-audio-de-la-2060.md) | Expérimental, écrit et déployé le 17 décembre 2026, en essai à côté de Whisper et Piper | Décembre 2026 | Met en œuvre la 008 ; réutilise le moteur de la 006 et le mécanisme de la 007 |
 
 Le statut détaillé, avec ses conditions de réexamen, est en tête de chaque fiche. « Expérimental » désigne un choix déployé mais réévalué après mesure.
 

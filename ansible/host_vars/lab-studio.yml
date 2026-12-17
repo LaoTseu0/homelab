@@ -7,17 +7,51 @@ node_exporter_listen_ip: "{{ lab_studio_address }}" # Métriques publiées sur l
 nvidia_gpu_exporter_listen_ip: "{{ lab_studio_address }}" # Métriques du GPU publiées sur l'adresse Homelab.
 
 ollama_image: "{{ registry_pull_endpoint }}/studio/ollama@sha256:44a722d67f64752ee8d8d1d19d26d83fce0a522af9eab1eafcc6f5c4f61990f0" # Image amd64 d'Ollama.
-ollama_models: # Modèles téléchargés s'ils manquent dans le volume.
+ollama_start: false # Arrêté depuis le 17 décembre 2026 : la 2060 sert à la synthèse vocale (décision 009). Le volume et ses modèles sont gardés.
+ollama_models: # Modèles téléchargés s'ils manquent dans le volume, quand Ollama tourne.
   - qwen3:4b-instruct-2507-q4_K_M # Modèle de conversation.
   - nomic-embed-text:latest # Modèle d'embeddings.
+
+# Synthèse vocale : Qwen3-TTS dans llama.cpp, sur la RTX 2060 (décision 009). Procédures : doc/exploitation/chaine-audio.md.
+llama_server_image: "{{ registry_pull_endpoint }}/studio/llama-cpp@sha256:ff3ec44c3a57184d30690f6873b7f420261c856b52b27bb1ab9e13a7f443c7d7" # Même image server-cuda que lab-forge.
+llama_server_listen_ip: "{{ lab_studio_address }}" # /tts, /health et /metrics publiés sur l'adresse Homelab ; Home Assistant (réseau de l'hôte) y accède.
+llama_server_models_dir: /srv/models/voix # Modèles de la voix, copiés depuis lab-forge.
+llama_server_model_repo: ggml-org/Qwen3-TTS-12Hz-1.7B-Base-GGUF # Dépôt Hugging Face du modèle.
+llama_server_model_revision: ca27d74bc954b73dadab5b71ca265d87fc861a7c # Commit figé du dépôt.
+llama_server_model_files: # Q8_0 : 2,3 Go en tout, 3,8 Go de VRAM en service.
+  - path: Qwen3-TTS-12Hz-1.7B-Base-Q8_0.gguf # Le modèle de synthèse.
+    sha256: ac7931aeb2e7aad1a6ed6602d353a5679c9d096b18ce8204ac730a8408d572e1 # Somme publiée par Hugging Face.
+  - path: mmproj-Qwen3-TTS-12Hz-1.7B-Base-Q8_0.gguf # Codec audio et encodeur de voix, passé par --mmproj.
+    sha256: 6fd65188839bcd6ecc91b277ad471e22a0edfada4699a0fe82f1165c18cfcce2 # Somme publiée par Hugging Face.
+llama_server_alias: qwen3-tts # Nom du modèle vu par les clients de l'API.
+llama_server_ctx_size: 2048 # Une phrase et ses trames audio tiennent largement.
+llama_server_parallel: 1 # Une synthèse à la fois.
+llama_server_start: true # Service permanent, contrairement à lab-forge.
+llama_server_model_args: # Options propres à Qwen3-TTS.
+  - --mmproj # Projecteur multimodal : codec audio et encodeur de voix.
+  - /models/ggml-org/Qwen3-TTS-12Hz-1.7B-Base-GGUF/mmproj-Qwen3-TTS-12Hz-1.7B-Base-Q8_0.gguf # Second fichier de llama_server_model_files, vu dans le conteneur.
+  - --tts-lang # Langue par défaut ; chaque requête peut en demander une autre.
+  - fr # Français.
+llama_server_warmup: # Première génération, faite par Ansible : un conteneur neuf compile ses noyaux CUDA pendant 76 s.
+  path: /tts # Endpoint de synthèse.
+  body_format: form-multipart # Comme voix_llama : l'extrait est joint, ce qui compile aussi l'encodeur de voix.
+  body: # Champs de la requête.
+    input: Bonjour. # Phrase courte.
+    lang: fr # Langue.
+    speaker_ref: # Extrait de voix, lu sur l'hôte.
+      filename: "{{ home_assistant_tts_reference }}" # Le même extrait que voix_llama.
+      mime_type: audio/wav # Type du fichier.
+      multipart_encoding: 7or8bit # Octets bruts : par défaut Ansible encode le fichier en base64, que llama-server ne décode pas.
 
 home_assistant_images: # Images amd64 de la stack Home Assistant, une par service.
   homeassistant: "{{ registry_pull_endpoint }}/studio/homeassistant@sha256:21e0d1bae299819d8cf4ef8aa197593205a5fae51c69031c13bfd1eac8c56204" # Home Assistant.
   whisper: "{{ registry_pull_endpoint }}/studio/whisper@sha256:4aa2848f0e8846722c246224fb958e3a6ecf89d10db04a86cbc95480d92b4d34" # Reconnaissance vocale.
   piper: "{{ registry_pull_endpoint }}/studio/piper@sha256:659be31324ce981b03a906197e0dfdb519b84e5e4960f746d08ba217c013519f" # Synthèse vocale.
   openwakeword: "{{ registry_pull_endpoint }}/studio/openwakeword@sha256:271ff3b56c13f400f7ced56b962fbc02de3cf5e5f34dc65d75ca63b4789de166" # Mot de réveil.
+  parakeet: "{{ registry_pull_endpoint }}/studio/wyoming-onnx-asr@sha256:1dc020adaf10808c392604bb0a8937ad800a872ef460b7fccaf4eaefc2756c79" # Reconnaissance vocale Parakeet ; alceasan/wyoming-onnx-asr v0.7.0, amd64.
 home_assistant_wake_word: hey_jarvis # Modèle préentraîné d'openWakeWord ; en changer modifie la phrase à prononcer.
-home_assistant_custom_components: [agent_vocal] # Agent de conversation minimal vers llama-server (files/custom_components/agent_vocal du rôle).
+home_assistant_custom_components: [agent_vocal, voix_llama] # Agent de conversation vers llama-server de lab-forge, et synthèse vocale par llama-server de lab-studio.
+home_assistant_tts_reference: /srv/models/voix/references/siwis-fr-24k/extraits/siwis-reference-01.wav # Voix SIWIS, 17 s (décision 008) ; copiée pour voix_llama et jointe au préchauffage.
 home_assistant_openai_base_url: "http://{{ lab_forge_address }}:8080/v1" # llama-server de lab-forge (port llama_server_port) : l'intégration OpenAI de HA parle à Qwen4 au lieu d'api.openai.com.
 
 wyoming_satellite_active: false # À passer à true quand le micro et le haut-parleur sont rebranchés.

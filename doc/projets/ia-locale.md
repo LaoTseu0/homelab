@@ -33,13 +33,13 @@ Ce tableau ne garde que ce qui décide des choix ci-dessous. Le matériel comple
 |---|---|---|
 | Mot d’activation | Sur le satellite : microWakeWord sur l’ESP32-S3, en place depuis le 16 décembre 2026 (« Okay Nabu ») | – |
 | Détection de la fin de parole | CPU | Silero VAD |
-| Reconnaissance vocale en streaming | 2060 | Kyutai STT 1B en_fr, Parakeet v3, faster-whisper large-v3-turbo en int8 |
+| Reconnaissance vocale | CPU | Parakeet v3 en int8, en essai ([décision 009](../decisions/009-chaine-audio-de-la-2060.md)). Pour le streaming : Kyutai STT 1B en_fr |
 | Identification du locuteur | CPU | ECAPA-TDNN (SpeechBrain), WeSpeaker |
-| Synthèse vocale | CPU ou 2060 | Pocket TTS (CPU, clonage de voix), Qwen3-TTS 0.6B, Piper en secours |
-| Routeur et petit modèle de repli | 2060 | Qwen3-4B-2507 (déjà déployé), sortie contrainte par grammaire |
-| Embeddings du second cerveau | 2060 ou CPU | un modèle multilingue (Qwen3-Embedding 0.6B, bge-m3) |
+| Synthèse vocale | 2060 | Qwen3-TTS 1.7B en Q8_0 dans llama.cpp, voix SIWIS, en essai ([décision 009](../decisions/009-chaine-audio-de-la-2060.md)). Pocket TTS sur CPU, Piper en secours |
+| Routeur et petit modèle de repli | — | Retirés de la 2060 le 17 décembre 2026. Qwen3-4B-2507 reste dans le volume d’Ollama, arrêté |
+| Embeddings du second cerveau | CPU | un modèle multilingue (Qwen3-Embedding 0.6B, bge-m3) |
 
-Avec la reconnaissance vocale, le routeur et les embeddings, les 6 Go de la 2060 sont presque pleins. La synthèse vocale ira donc probablement sur le CPU, selon le CPU réel de la tour.
+Depuis le 17 décembre 2026, la 2060 est réservée à la voix ([décision 008](../decisions/008-voix-de-synthese.md)) : Qwen3-TTS y occupe 3,8 Go. La reconnaissance vocale tourne sur le CPU, assez rapide pour Parakeet. Le routeur n’a plus de place prévue : le harness devra en décider.
 
 ### La 4090 : trois configurations
 

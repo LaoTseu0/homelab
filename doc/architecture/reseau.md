@@ -80,8 +80,10 @@ Pour publier une nouvelle machine, ajouter une entrée à `dnsmasq_lan_reservati
 | `lab-studio` | 22/TCP | Administration SSH depuis le PC admin via l’alias SSH `lab-studio` |
 | `lab-forge` | 22/TCP | Administration SSH depuis le PC admin, avec l’alias `lab-forge` sous Windows et sous WSL |
 | `lab-studio` | 8123/TCP | Interface Home Assistant. Accès depuis le PC admin via `http://192.168.50.252:8123`. Le satellite vocal y télécharge l’audio des réponses, à l’URL locale déclarée dans Home Assistant |
-| `lab-studio` | 11434/TCP | API Ollama, publiée par Compose |
+| `lab-studio` | 11434/TCP | API Ollama, publiée par Compose. Service arrêté depuis la [décision 009](../decisions/009-chaine-audio-de-la-2060.md) (`ollama_start: false`) |
 | `lab-studio` | 10200, 10300/TCP | Piper et Whisper, publiés par Compose. Appelés par Home Assistant, sur `127.0.0.1`, pour le satellite vocal |
+| `lab-studio` | 10301/TCP | Parakeet, publié par Compose. Appelé par Home Assistant, sur `127.0.0.1`, pour l’assistant d’essai |
+| `lab-studio`, adresse Homelab | 8080/TCP | llama-server : synthèse vocale Qwen3-TTS sur `/tts`, `/health` et `/metrics`. Sans authentification. Appelé par Home Assistant (intégration Voix llama, réseau de l’hôte) sur `lab-studio.home.arpa`, et par le préchauffage d’Ansible |
 | `lab-studio` | 10400/TCP | openWakeWord, publié par Compose. Inutilisé : le satellite détecte lui-même le mot d’activation, et son entrée est désactivée dans Home Assistant |
 | `lab-studio` | 10700/TCP | wyoming-satellite, ancien satellite USB. Service désactivé (`wyoming_satellite_active: false`) |
 | Satellite vocal | 6053/TCP | API ESPHome, chiffrée. Home Assistant s’y connecte pour recevoir l’audio et piloter le satellite |
