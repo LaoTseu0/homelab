@@ -34,6 +34,8 @@ git_server_repositories: # Dépôts bare restaurés sous /srv/git.
 git_server_agents: # Comptes techniques autorisés à lire les dépôts par SSH.
   - name: agent0 # Compte utilisé par lab-studio.
     public_key_file: "{{ inventory_dir }}/files/cles-ssh/agent0.pub" # Clé publique de lab-studio, dans ansible/files/.
+  - name: agent0 # Même compte, seconde clé : pull et push des projets depuis le conteneur Kubo Engine de lab-studio.
+    public_key_file: "{{ inventory_dir }}/files/cles-ssh/kubo-engine.pub" # Clé du volume kubo_engine-ssh (kubo/documentation/git-nas.md).
 
 docker_data_root: /srv/docker # Données du moteur Docker sur le NVMe plutôt que sur la microSD.
 docker_containerd_root: /srv/containerd # Données de containerd sur le NVMe.

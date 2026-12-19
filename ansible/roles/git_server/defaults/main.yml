@@ -2,6 +2,7 @@
 # Chaque entrée de git_server_agents décrit un compte technique qui accède aux dépôts par SSH :
 #   name            : nom du compte Linux
 #   public_key_file : sa clé publique Ed25519, cherchée dans ansible/files/ (ex. cles-ssh/agent0.pub)
+# Une clé par fichier. Pour autoriser plusieurs clés sur un compte, répéter son nom dans une autre entrée.
 
 git_server_root: /srv/git # Dossier qui contient les dépôts bare.
 git_server_owner: "{{ ansible_user }}" # Compte propriétaire des dépôts ; par défaut, l'administrateur utilisé par Ansible.
