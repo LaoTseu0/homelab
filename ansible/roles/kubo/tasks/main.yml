@@ -1,5 +1,5 @@
 # Rôle kubo : dépôts de travail, registre des projets et démarrage de la pile Compose de Kubo.
-# Le .env de /srv/kubo/kubo est géré à la main. Ordre imposé par Engine : dossiers, clones, registre, démarrage.
+# Le .env de /srv/kubo/kubo est géré à la main. Ordre imposé par Engine : dossiers, clones, registre, déploiement, démarrage.
 
 - name: Préparer /srv/kubo et le dossier des dépôts de travail # Engine écrit avec l'UID 1000.
   ansible.builtin.file: # Module qui gère fichiers et dossiers.
@@ -29,6 +29,59 @@
     group: "1000" # GID correspondant.
     mode: '0644' # Lisible par Engine.
   register: kubo_registry # Mémorise si le registre a changé.
+
+# Déploiement depuis Studio (kubo/documentation/deploiement.md) : Engine dépose une demande, systemd la confie à deploy.py.
+- name: Préparer les dossiers d'échange du déploiement # Avant Compose : sinon Docker les crée au montage avec root pour propriétaire.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item }}" # Dossier traité pendant cette itération.
+    state: directory # Le chemin doit être un dossier.
+    owner: "1000" # Engine dépose les demandes, deploy.py (compte studio) les consomme.
+    group: "1000" # GID correspondant.
+    mode: '0700' # Personne d'autre ne peut déposer une demande.
+  loop: [/srv/kubo/deploy, /srv/kubo/deploy/requests, /srv/kubo/deploy/reports] # Racine, demandes et comptes rendus.
+
+- name: Préparer les dossiers de l'exécuteur et de sa surcharge systemd # La copie ne crée pas les dossiers parents.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item }}" # Dossier traité pendant cette itération.
+    state: directory # Le chemin doit être un dossier.
+    owner: root # Propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0755' # Lisible par tous, modifiable par root seulement.
+  loop: [/usr/local/lib/kubo, /etc/systemd/system/kubo-deploy.service.d] # Exécuteur et surcharge de l'unité.
+
+- name: Installer l'exécuteur et ses unités systemd # Copiés depuis le clone de Kubo : toujours alignés sur la version installée.
+  ansible.builtin.copy: # Module qui copie un fichier.
+    src: "/srv/kubo/kubo/deploy/{{ item.name }}" # Fichier livré avec Kubo.
+    dest: "{{ item.dest }}" # Emplacement hors du dépôt, non modifiable par studio.
+    remote_src: true # La source est sur lab-studio, pas sur le poste Ansible.
+    owner: root # Propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible, exécuté par python3.
+  loop: # Un fichier par itération.
+    - { name: deploy.py, dest: /usr/local/lib/kubo/deploy.py } # Exécuteur Python.
+    - { name: kubo-deploy.path, dest: /etc/systemd/system/kubo-deploy.path } # Guetteur de requests/request.json.
+    - { name: kubo-deploy.service, dest: /etc/systemd/system/kubo-deploy.service } # Lance deploy.py une fois par demande.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.name }}" # Affiche seulement le nom du fichier.
+  register: kubo_deploy_files # Mémorise si un fichier a changé.
+
+- name: Exécuter deploy.py avec le compte studio # Surcharge : l'unité livrée par Kubo reste intacte.
+  ansible.builtin.copy: # Module qui écrit un contenu dans un fichier.
+    content: | # Remplace User=kubo-deploy de l'unité livrée.
+      [Service]
+      User=studio
+    dest: /etc/systemd/system/kubo-deploy.service.d/user.conf # Surcharge lue après l'unité.
+    owner: root # Propriétaire.
+    group: root # Groupe propriétaire.
+    mode: '0644' # Lisible par systemd.
+  register: kubo_deploy_user # Mémorise si la surcharge a changé.
+
+- name: Activer le guetteur des demandes de déploiement # Équivaut à « systemctl daemon-reload && systemctl enable --now kubo-deploy.path ».
+  ansible.builtin.systemd_service: # Module qui gère les unités systemd.
+    name: kubo-deploy.path # Démarre kubo-deploy.service dès qu'une demande arrive.
+    enabled: true # Actif à chaque démarrage.
+    state: "{{ 'restarted' if kubo_deploy_files is changed else 'started' }}" # Relit l'unité si elle a changé.
+    daemon_reload: "{{ kubo_deploy_files is changed or kubo_deploy_user is changed }}" # Recharge systemd après une modification.
 
 - name: Démarrer la pile Compose # Depuis le clone /srv/kubo/kubo, avec son .env.
   community.docker.docker_compose_v2: # Module équivalent à « docker compose up -d --wait ».
