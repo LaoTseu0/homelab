@@ -7,7 +7,7 @@
     update_cache: true # Actualise la liste des paquets si elle est trop ancienne.
     cache_valid_time: 3600 # Considère la liste comme récente pendant une heure.
 
-- name: Créer le groupe d'accès aux dépôts # Ses membres peuvent lire les dépôts.
+- name: Créer le groupe d'accès aux dépôts # Ses membres peuvent lire les dépôts et y pousser.
   ansible.builtin.group: # Module qui gère les groupes Linux.
     name: "{{ git_server_group }}" # Nom du groupe.
     gid: "{{ git_server_group_gid | default(omit, true) }}" # Identifiant fixé s'il est renseigné, sinon choisi par le système.
@@ -59,6 +59,84 @@
   loop_control: # Réglages de la boucle.
     label: "{{ item.name }}" # Affiche seulement le nom de l'agent.
   when: not ansible_check_mode # En simulation, le compte et son dossier peuvent ne pas exister.
+
+- name: Vérifier que les dépôts modifiables sont déclarés # Un dépôt ouvert en écriture doit aussi être déclaré sûr et testé plus bas.
+  ansible.builtin.assert: # Module qui échoue si une condition est fausse.
+    that: git_server_writable_repositories is subset(git_server_repositories) # Chaque dépôt modifiable figure dans git_server_repositories.
+    fail_msg: "Dépôts modifiables absents de git_server_repositories : {{ git_server_writable_repositories | difference(git_server_repositories) | join(', ') }}" # Liste les oublis.
+
+- name: Lire le réglage de partage des dépôts modifiables # Sans core.sharedRepository, Git crée les dossiers selon l'umask de celui qui pousse.
+  ansible.builtin.command: # Module qui exécute une commande sans shell.
+    argv: [git, config, --file, "{{ git_server_root }}/{{ item }}/config", core.sharedRepository] # Lit le fichier directement, sans contrôle de propriétaire.
+  loop: "{{ git_server_writable_repositories }}" # Une itération par dépôt modifiable.
+  register: git_server_shared # Valeur actuelle, utilisée par la tâche suivante.
+  changed_when: false # Cette lecture ne modifie rien.
+  failed_when: git_server_shared.rc not in [0, 1] # Code 1 : réglage absent.
+  check_mode: false # Lecture sans effet, utile aussi en simulation.
+
+- name: Partager les dépôts modifiables avec le groupe # Les objets et références créés par un push restent modifiables par le groupe.
+  ansible.builtin.command: # Module qui exécute une commande sans shell.
+    argv: [git, config, --file, "{{ git_server_root }}/{{ item.item }}/config", core.sharedRepository, group] # Équivaut à git init --shared=group.
+  loop: "{{ git_server_shared.results }}" # Résultats de la lecture précédente.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.item }}" # Affiche seulement le nom du dépôt.
+  when: item.stdout | lower not in ['group', 'true', '1'] # Git traite ces trois valeurs de la même façon.
+  changed_when: true # La commande n'est lancée que pour modifier le réglage.
+  become_user: "{{ git_server_owner }}" # Git réécrit le fichier config : il doit rester au propriétaire des dépôts, pas à root.
+
+- name: Repérer les dépôts modifiables aux droits incomplets # Par exemple un dossier d'objets créé en 2755 par un agent avant le réglage ci-dessus.
+  ansible.builtin.command: # Module qui exécute une commande sans shell.
+    argv: # Parcourt objects/ et refs/, les seuls dossiers écrits par un push ; hooks/ et config ne sont pas concernés. find s'arrête au premier fichier fautif.
+      - find
+      - "{{ git_server_root }}/{{ item }}/objects"
+      - "{{ git_server_root }}/{{ item }}/refs"
+      - (
+      - '!'
+      - -group
+      - "{{ git_server_group }}"
+      - -o
+      - -type
+      - d
+      - '!'
+      - -perm
+      - '-2070'
+      - -o
+      - -type
+      - f
+      - '!'
+      - -perm
+      - '-0040'
+      - -o
+      - -type
+      - f
+      - -perm
+      - '-0200'
+      - '!'
+      - -perm
+      - '-0020'
+      - )
+      - -print
+      - -quit
+  loop: "{{ git_server_writable_repositories }}" # Une itération par dépôt modifiable.
+  register: git_server_bad_perms # Premier fichier fautif de chaque dépôt, ou rien.
+  changed_when: false # Cette recherche ne modifie rien.
+  check_mode: false # Recherche sans effet, utile aussi en simulation.
+
+- name: Corriger les droits des dépôts modifiables concernés # Groupe d'accès, dossiers rwx + setgid pour le groupe, fichiers lisibles, et modifiables s'ils le sont par leur propriétaire.
+  ansible.builtin.shell: | # Plusieurs commandes enchaînées.
+    set -eu
+    chgrp -R -- "$GROUP" "$REPO/objects" "$REPO/refs"
+    find "$REPO/objects" "$REPO/refs" -type d -exec chmod g+rwxs {} +
+    find "$REPO/objects" "$REPO/refs" -type f -exec chmod g+r {} +
+    find "$REPO/objects" "$REPO/refs" -type f -perm -0200 -exec chmod g+w {} +
+  environment: # Valeurs passées sans les insérer dans le script.
+    GROUP: "{{ git_server_group }}" # Groupe d'accès.
+    REPO: "{{ git_server_root }}/{{ item.item }}" # Dépôt à corriger.
+  loop: "{{ git_server_bad_perms.results }}" # Résultats de la recherche précédente.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.item }} ({{ item.stdout }})" # Dépôt et premier fichier fautif trouvé.
+  when: item.stdout != '' # Seulement les dépôts où un fichier fautif a été trouvé.
+  changed_when: true # La commande n'est lancée que pour corriger.
 
 - name: Vérifier que chaque agent peut lire chaque dépôt # Teste les droits réels avant d'ouvrir l'accès SSH.
   ansible.builtin.command: # Module qui exécute une commande sans shell.

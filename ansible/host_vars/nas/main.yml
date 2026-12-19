@@ -31,6 +31,13 @@ git_server_repositories: # Dépôts bare restaurés sous /srv/git.
   - keepart.git # Dépôt de projet.
   - second-brain.git # Second cerveau.
   - supra.git # Mémoire Supra, lue par kubo sur lab-studio.
+git_server_writable_repositories: # Dépôts où les agents poussent ; keepart.git et second-brain.git restent en lecture seule (0640).
+  - kubo.git # Push d'Engine depuis lab-studio.
+  - supra.git # Push d'Engine depuis lab-studio.
+  - homelab.git # Push d'Engine depuis lab-studio.
+  - framework.git # Déjà partagé avec le groupe.
+  - inference-au-harnais.git # Déjà partagé avec le groupe.
+  - memoire-agent.git # Déjà partagé avec le groupe.
 git_server_agents: # Comptes techniques autorisés à lire les dépôts par SSH.
   - name: agent0 # Compte utilisé par lab-studio.
     public_key_file: "{{ inventory_dir }}/files/cles-ssh/agent0.pub" # Clé publique de lab-studio, dans ansible/files/.
