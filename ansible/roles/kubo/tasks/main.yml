@@ -1,0 +1,50 @@
+# Rôle kubo : dépôts de travail, registre des projets et démarrage de la pile Compose de Kubo.
+# Le .env de /srv/kubo/kubo est géré à la main. Ordre imposé par Engine : dossiers, clones, registre, démarrage.
+
+- name: Préparer /srv/kubo et le dossier des dépôts de travail # Engine écrit avec l'UID 1000.
+  ansible.builtin.file: # Module qui gère fichiers et dossiers.
+    path: "{{ item }}" # Dossier traité pendant cette itération.
+    state: directory # Le chemin doit être un dossier.
+    owner: "1000" # UID de node dans Engine.
+    group: "1000" # GID correspondant.
+    mode: '0755' # Le propriétaire écrit, les autres lisent.
+  loop: [/srv/kubo, /srv/kubo/projects] # Racine et dépôts de travail.
+
+- name: Cloner les dépôts de travail depuis le NAS # Un clone existant n'est jamais touché.
+  ansible.builtin.git: # Module qui gère un clone Git.
+    repo: "agent0@nas.home.arpa:/srv/git/{{ item.id }}.git" # Dépôt nu du NAS.
+    dest: "/srv/kubo/projects/{{ item.id }}" # Racine /projects/<id> dans Engine.
+    update: false # Ne met jamais à jour un clone existant.
+  become: true # Avec les droits du compte studio (UID 1000) et sa clé SSH vers le NAS.
+  become_user: studio # Propriétaire des clones.
+  loop: "{{ kubo_projects }}" # Une itération par projet.
+  loop_control: # Réglages de la boucle.
+    label: "{{ item.id }}" # Affiche seulement l'identifiant.
+
+- name: Écrire le registre des projets # Racines vues depuis le conteneur ; Engine refuse toute clé inconnue.
+  ansible.builtin.copy: # Module qui écrit un contenu dans un fichier.
+    content: "{{ kubo_projects | to_nice_json(indent=2, sort_keys=false) }}\n" # Un objet par projet, dans l'ordre de kubo_projects.
+    dest: /srv/kubo/projects.json # Monté en lecture seule sur /etc/kubo/projects.json.
+    owner: "1000" # Comme le reste de /srv/kubo.
+    group: "1000" # GID correspondant.
+    mode: '0644' # Lisible par Engine.
+  register: kubo_registry # Mémorise si le registre a changé.
+
+- name: Démarrer la pile Compose # Depuis le clone /srv/kubo/kubo, avec son .env.
+  community.docker.docker_compose_v2: # Module équivalent à « docker compose up -d --wait ».
+    project_src: /srv/kubo/kubo # Dossier du docker-compose.yml et du .env.
+    project_name: kubo # Nom fixé : les volumes kubo_engine-data, kubo_caddy-data… en dépendent.
+    state: present # Les services doivent tourner.
+    build: policy # Construit une image seulement si elle manque.
+    wait: true # Attend les sondes de santé.
+    wait_timeout: 240 # Délai maximal en secondes.
+
+- name: Recréer Engine si le registre a changé # Engine ne lit le registre qu'à son démarrage.
+  community.docker.docker_compose_v2: # Module équivalent à « docker compose up -d --force-recreate kubo-engine ».
+    project_src: /srv/kubo/kubo # Dossier du projet.
+    project_name: kubo # Même projet.
+    services: [kubo-engine] # Seulement Engine.
+    recreate: always # Recrée même si sa définition n'a pas changé.
+    wait: true # Attend la sonde de santé.
+    wait_timeout: 240 # Délai maximal en secondes.
+  when: kubo_registry is changed # Seulement après une modification du registre.

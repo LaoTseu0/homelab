@@ -56,3 +56,10 @@ home_assistant_openai_base_url: "http://{{ lab_forge_address }}:8080/v1" # llama
 
 wyoming_satellite_active: false # À passer à true quand le micro et le haut-parleur sont rebranchés.
 wyoming_satellite_wake_word: "{{ home_assistant_wake_word }}" # Le satellite attend le mot préchargé par openWakeWord.
+
+# Kubo (rôle kubo) : registre des projets d'Engine, écrit tel quel dans /srv/kubo/projects.json.
+# Chaque id est aussi le dépôt cloné depuis le NAS (/srv/git/<id>.git). Engine refuse toute clé inconnue.
+kubo_projects:
+  - { id: kubo, name: Kubo, root: /projects/kubo} # Le code de Kubo.
+  - { id: supra, name: Supra, root: /projects/supra} # Mémoire Supra.
+  - { id: homelab, name: Homelab, root: /projects/homelab} # Ce dépôt.
