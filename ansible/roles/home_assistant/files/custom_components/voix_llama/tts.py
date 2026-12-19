@@ -3,7 +3,8 @@
 Requête envoyée à <url>/tts, en multipart/form-data :
   - input : la phrase à dire ;
   - lang : la langue demandée par Home Assistant ;
-  - speaker_ref : l'extrait WAV, tel quel, sans base64.
+  - speaker_ref : l'extrait WAV, tel quel, sans base64 ;
+  - n_predict : le plafond de trames audio, au-delà des 512 par défaut de llama-server.
 llama-server répond par un WAV (24 kHz, mono, 16 bits pour Qwen3-TTS), rendu tel quel à Home Assistant.
 """
 
@@ -20,7 +21,15 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import VoixLlamaConfigEntry
-from .const import CONF_LANGUAGE, CONF_URL, DOMAIN, LOGGER, REQUEST_TIMEOUT, SUPPORTED_LANGUAGES
+from .const import (
+    CONF_LANGUAGE,
+    CONF_URL,
+    DOMAIN,
+    LOGGER,
+    MAX_AUDIO_FRAMES,
+    REQUEST_TIMEOUT,
+    SUPPORTED_LANGUAGES,
+)
 
 
 async def async_setup_entry(
@@ -62,6 +71,7 @@ class VoixLlamaEntity(TextToSpeechEntity):
         form = aiohttp.FormData()
         form.add_field("input", message)
         form.add_field("lang", language)
+        form.add_field("n_predict", str(MAX_AUDIO_FRAMES))
         form.add_field(
             "speaker_ref", self._reference, filename="reference.wav", content_type="audio/wav"
         )
