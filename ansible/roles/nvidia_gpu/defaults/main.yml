@@ -2,4 +2,5 @@
 # Variable obligatoire, sans valeur par défaut :
 #   nvidia_gpu_driver_branch : branche du pilote Ubuntu validée avec la carte (ex. 595-open).
 
+nvidia_gpu_unattended_upgrades: true # false : coupe unattended-upgrades ; noyau et module NVIDIA se mettent alors à jour à la main (doc/exploitation/deployer.md).
 nvidia_gpu_container_toolkit: true # Installe aussi NVIDIA Container Toolkit et le runtime Docker, pour donner le GPU aux conteneurs.

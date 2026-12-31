@@ -7,7 +7,7 @@ status: current
 
 # Comparatif des configurations LLM
 
-Mesures relevées à la main, une section par configuration. Une configuration est un modèle, un quant et un jeu de réglages de llama-server ; ses valeurs sont celles des [variables de lab-forge](../../ansible/host_vars/lab-forge.yml) au moment de la mesure.
+Mesures relevées à la main, une section par configuration. Une configuration est un modèle, un quant et un jeu de réglages de llama-server ; ses valeurs sont celles du [catalogue des modèles](../../ansible/host_vars/lab-forge/modeles.yml) au moment de la mesure.
 
 Comment relever chaque mesure :
 
@@ -65,6 +65,6 @@ Comment relever chaque mesure :
 | Génération | | ~165 tokens/s | Contre ~190 en config A |
 | Lecture du prompt | | | |
 
-**Pour vérifier** — `ansible/host_vars/lab-forge.yml`.
+**Pour vérifier** — `ansible/host_vars/lab-forge/modeles.yml`.
 
 [Documentation du homelab](../index.md)

@@ -1,0 +1,69 @@
+# Catalogue des modèles de llama-server sur lab-forge (RTX 4090, 24 Go).
+# Le modèle utilisé est choisi par llama_server_modele, dans main.yml. Ce fichier ne change que pour ajouter ou régler un modèle.
+# Procédures : doc/exploitation/moteurs-de-lab-forge.md, « Changer de modèle ou de quant » et « Ajouter un modèle au catalogue ».
+#
+# Champs de chaque modèle, tous obligatoires :
+#   repo     : dépôt Hugging Face.
+#   revision : commit figé du dépôt, 40 caractères.
+#   files    : fichiers GGUF, avec leur chemin dans le dépôt (path) et leur somme SHA-256 (sha256). Le premier est passé à --model.
+#   alias    : nom du modèle vu par les clients de l'API.
+#   ctx_size : contexte total, en tokens.
+#   mtp      : true si le modèle a une tête MTP à utiliser pour le décodage spéculatif.
+#   args     : options propres au modèle ; [] s'il n'y en a pas.
+
+llama_server_catalogue:
+  qwen4: # Qwen4-35B-A3B, quant UD-IQ4_XS : modèle principal, tient sur la 4090.
+    repo: unsloth/Qwen4-35B-A3B-GGUF # Dépôt Hugging Face du modèle.
+    revision: 85a51187d937d87d799be9a10fa30732ee31432c # Commit figé du dépôt.
+    files: # Deux fichiers, 32 Go en tout.
+      - path: UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf # Le modèle et sa tête MTP : 20,5 Go, sur le GPU.
+        sha256: 513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c # Somme publiée par Hugging Face.
+      - path: UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf # La table n-gram (engram) en IQ4_NL : 11,5 Go, en RAM.
+        sha256: 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 # Somme publiée par Hugging Face.
+    alias: qwen4-35b-a3b # Nom du modèle vu par les clients de l'API.
+    ctx_size: 131072 # 128k depuis le 6 décembre 2026 (32k puis 64k avant) ; VRAM à mesurer à contexte plein.
+    mtp: true # Premier démarrage avec MTP pour vérifier qu'il fonctionne ; à repasser à false pour les premières mesures.
+    args: # Options propres à Qwen4-35B-A3B.
+      - --load-mode # Mode de chargement des poids.
+      - mmap # Projette les fichiers en mémoire sans les copier.
+      - --lazy-mode # Chargement paresseux.
+      - "on" # Seules les lignes de la table n-gram réellement lues sont chargées en RAM.
+      - -ot # Placement de tenseurs choisis.
+      - per_layer_token_embd=CPU # La table n-gram reste en RAM : elle ne prend pas de VRAM.
+      - --temp # Échantillonnage recommandé en mode réflexion.
+      - "1.0" # Température.
+      - --top-p # Échantillonnage par probabilité cumulée.
+      - "0.95" # Seuil.
+      - --top-k # Nombre de candidats.
+      - "20" # Valeur recommandée.
+      - --min-p # Probabilité minimale.
+      - "0.0" # Désactivé, comme recommandé ; le défaut de llama.cpp serait 0.05.
+      - --mmproj # Projecteur vision Q8_0, téléchargé séparément depuis ggml-org.
+      - /models/unsloth/Qwen4-35B-A3B-GGUF/Q8_0/mmproj-Qwen4-35B-A3B-Q8_0.gguf # Chemin du fichier dans le conteneur.
+
+  deepseek: # DeepSeek-V4.1-Flash-1214, quant GSQ-RCO IQ1_S. NON TESTÉ : ne tient pas en VRAM, déborde sur la RAM et le SSD.
+    # Bug ouvert au 25 décembre 2026 : réponses invalides (non-finite logits) avec ce quant sur RTX 5090, https://github.com/ggml-org/llama.cpp/issues/35712.
+    repo: ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF # Dépôt Hugging Face du modèle.
+    revision: 02631ea947c2548e52b520d72a8fe63d43804bf5 # Commit figé du dépôt.
+    files: # Cinq fichiers pour le modèle (104 Go) et la table Engram (111 Go).
+      - path: DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00001-of-00005.gguf # Premier fichier, passé à --model ; llama.cpp charge seul les quatre suivants.
+        sha256: ff517301221edbf118db71da53ac416d99e2b0de1222eab9d75d633e1b44e3f2 # Somme publiée par Hugging Face.
+      - path: DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00002-of-00005.gguf # 20,7 Go.
+        sha256: 57b587cdfea6fcb396cd8935a9accc7d696a062d7cf8c90e1861d28b364a806e # Somme publiée par Hugging Face.
+      - path: DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00003-of-00005.gguf # 19,1 Go.
+        sha256: 5579211f9f7efe8cbdeac62a7ddf322b614a2600f0dffb8a740be216036e30fe # Somme publiée par Hugging Face.
+      - path: DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00004-of-00005.gguf # 39,4 Go.
+        sha256: 888a290b3c3462187c3bd5ea44bc19c90c54f9e8decd8ebe8dad27ce1ec2e564 # Somme publiée par Hugging Face.
+      - path: DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00005-of-00005.gguf # 24,6 Go.
+        sha256: d7b32ac2e780d6fe4ccd9785c41d380df6c7b003d7d737f4f72c301152a15db8 # Somme publiée par Hugging Face.
+      - path: DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf # Table Engram : 110,6 Go, lue sur le SSD ; désignée par --ple ci-dessous.
+        sha256: ddac0174e07f396ddf1933e651b6e595681cadee1bb8719179ccae79fd3c214a # Somme publiée par Hugging Face.
+    alias: deepseek-v4.1-flash # Nom du modèle vu par les clients de l'API.
+    ctx_size: 32768 # Départ prudent : le contexte prend de la VRAM au cache des experts.
+    mtp: false # Décodage spéculatif coupé au premier essai ; ce modèle utilise DSpark, un fichier à part.
+    args: # Options propres à DeepSeek-V4.1-Flash. Pas de -ot ici : il fausse --moe-cache-fit (https://github.com/ggml-org/llama.cpp/pull/35724).
+      - --ple # Table Engram, dans un fichier séparé du modèle.
+      - /models/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF/DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf # Chemin vu dans le conteneur.
+      - --moe-cache-fit # Garde en VRAM les experts les plus utilisés, selon la mémoire libre ; les autres viennent de la RAM ou du SSD.
+      - --cache-ram # Cache des conversations en RAM.
+      - "0" # Désactivé : la RAM est laissée aux experts.

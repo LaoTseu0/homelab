@@ -26,7 +26,7 @@ Sur le NAS et sur `lab-forge`, le [rôle data_disk](../../ansible/roles/data_dis
 | Système de fichiers | `ext4` | Système de fichiers existant sur le disque, Ansible ne le formate pas |
 | Options | `defaults,nofail` | `nofail` laisse la machine démarrer si le disque manque, pour garder l’accès SSH et réparer |
 
-L’UUID attendu est déclaré dans les variables de chaque machine (`data_disk_uuid`) : [NAS](../../ansible/host_vars/nas/main.yml), [lab-forge](../../ansible/host_vars/lab-forge.yml).
+L’UUID attendu est déclaré dans les variables de chaque machine (`data_disk_uuid`) : [NAS](../../ansible/host_vars/nas/main.yml), [lab-forge](../../ansible/host_vars/lab-forge/main.yml).
 
 ### Protection des services
 

@@ -12,6 +12,6 @@ all: # Groupe intégré qui englobe tous les hôtes de l'inventaire.
     lab-studio: # Nom Ansible de la tour GPU, utilisé par « hosts: lab-studio » et host_vars/lab-studio.yml.
       ansible_host: lab-studio # Destination SSH : l'alias Host lab-studio, qui définit l'adresse et la clé dans Ubuntu/WSL.
       ansible_user: studio # Compte Linux utilisé par SSH sur la tour.
-    lab-forge: # Nom Ansible de la seconde tour GPU (RTX 4090), utilisé par « hosts: lab-forge » et host_vars/lab-forge.yml.
+    lab-forge: # Nom Ansible de la seconde tour GPU (RTX 4090), utilisé par « hosts: lab-forge » et host_vars/lab-forge/.
       ansible_host: lab-forge # Destination SSH : l'alias Host lab-forge, qui définit l'adresse et la clé dans Ubuntu/WSL.
       ansible_user: forge # Compte Linux utilisé par SSH sur la tour.

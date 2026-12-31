@@ -167,6 +167,6 @@ Pendant un essai, l’inférence lourde habituelle n’est pas disponible. C’e
 - L’accès du harness au second cerveau : clone Git ou montage Samba. La voix ne lit que la mémoire Supra.
 - Le comportement du harness quand `lab-forge` ne répond pas, au-delà de l’erreur actuelle.
 
-**Pour vérifier** — `ansible/host_vars/lab-studio.yml`, `ansible/host_vars/lab-forge.yml`, `ansible/roles/home_assistant/files/custom_components/agent_vocal/`, `ansible/roles/home_assistant/files/custom_components/voix_llama/`.
+**Pour vérifier** — `ansible/host_vars/lab-studio.yml`, `ansible/host_vars/lab-forge/main.yml`, `ansible/roles/home_assistant/files/custom_components/agent_vocal/`, `ansible/roles/home_assistant/files/custom_components/voix_llama/`.
 
 [Architecture](index.md) · [Documentation du homelab](../index.md)

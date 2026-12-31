@@ -127,7 +127,7 @@ Après N secondes sans requête, llama-server décharge le modèle et reste joig
 llama-server est lancé sans `--model`, avec un dossier de modèles ou un fichier de préréglages (un par modèle ou par quant, avec ses options). Il charge chaque modèle à la demande, selon le champ `model` de la requête, et l’API permet de piloter la mémoire à la main : `POST /models/load`, `POST /models/unload`, et `GET /models` pour voir ce qui est chargé.
 
 - **Intérêt :** les profils de la 4090 (interactif, nuit, avec Haru) deviennent des préréglages. On bascule par l’API, sans modifier `host_vars` ni relancer Ansible. Le service de gestion de la VRAM prévu pour Haru n’aurait qu’à appeler `unload` avant de charger Haru, puis `load` après.
-- **Mise en place :** une évolution du rôle `llama_server`. `llama_server_model_args` laisse la place à une liste de préréglages, et Ansible génère le fichier de préréglages. Le contrôle par fichier témoin reste valable, fichier par fichier.
+- **Mise en place :** une évolution du rôle `llama_server`. Le [catalogue des modèles](../../ansible/host_vars/lab-forge/modeles.yml), en place depuis le 25 décembre 2026, contient déjà les réglages de chaque modèle : Ansible en générerait le fichier de préréglages. Le contrôle par fichier témoin reste valable, fichier par fichier.
 - **À vérifier :**
   - le nombre de modèles chargés en même temps (`--models-max`), à garder à 1 sur une carte de 24 Go ;
   - la combinaison avec la mise en veille ;
@@ -154,7 +154,7 @@ Les valeurs relevées sont dans le [comparatif des configurations](../benchmark/
 
 Ce qu’on en tire pour la suite :
 
-- **La vitesse dépasse largement le besoin interactif.** Reste à mesurer la part de MTP : même série de questions avec `llama_server_mtp: false` (étape 2).
+- **La vitesse dépasse largement le besoin interactif.** Reste à mesurer la part de MTP : même série de questions avec `mtp: false` dans le catalogue (étape 2).
 - **La marge de VRAM est d’environ 3,4 Go** à 11k tokens. Le passage à 64k (étape 5) semblait possible. Le contexte est passé depuis à 128k : la VRAM reste à mesurer à contexte plein, pas à 11k.
 - **La qualité de mise en forme est une impression, pas une mesure.** Les étapes 3 et 4 (divergence KL, appels d’outils) restent nécessaires avant d’en faire le modèle des tâches du harness.
 

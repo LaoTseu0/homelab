@@ -55,7 +55,7 @@ Installés avec Raspberry Pi OS, sans rôle Ansible : le serveur SSH, avahi-daem
 
 Rôles appliqués dans le [playbook de lab-studio](../../ansible/playbooks/lab-studio.yml), réglages dans les [variables de lab-studio](../../ansible/host_vars/lab-studio.yml).
 
-Installés avec Ubuntu Server, sans rôle Ansible : le serveur SSH (`ssh.service`), chrony, cron et unattended-upgrades, actifs ; fwupd, lancé seulement à la demande ; `lxd-installer`, qui n’installerait LXD qu’au premier appel de `lxc`.
+Installés avec Ubuntu Server, sans rôle Ansible : le serveur SSH (`ssh.service`), chrony et cron, actifs ; unattended-upgrades, installé mais coupé par le rôle `nvidia_gpu` ([mises à jour de lab-studio](../exploitation/deployer.md#mises-à-jour-du-système-de-lab-studio)) ; fwupd, lancé seulement à la demande ; `lxd-installer`, qui n’installerait LXD qu’au premier appel de `lxc`.
 
 ## Seconde tour — `lab-forge`
 
@@ -65,7 +65,7 @@ Installés avec Ubuntu Server, sans rôle Ansible : le serveur SSH (`ssh.service
 - node_exporter : métriques du système
 - nvidia_gpu_exporter : métriques du GPU
 
-Rôles appliqués dans le [playbook de lab-forge](../../ansible/playbooks/lab-forge.yml), réglages dans les [variables de lab-forge](../../ansible/host_vars/lab-forge.yml).
+Rôles appliqués dans le [playbook de lab-forge](../../ansible/playbooks/lab-forge.yml), réglages dans les [variables de lab-forge](../../ansible/host_vars/lab-forge/main.yml).
 
 Installés avec Ubuntu Server, sans rôle Ansible : le serveur SSH (démarré par `ssh.socket`), chrony, cron, unattended-upgrades et snapd (snap `hwctl`), actifs ; fwupd, lancé seulement à la demande ; `lxd-installer`, qui n’installerait LXD qu’au premier appel de `lxc`. LXD lui-même n’est pas installé.
 

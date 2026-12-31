@@ -22,6 +22,24 @@
     update_cache: true # Actualise la liste des paquets si elle est trop ancienne.
     cache_valid_time: 3600 # Considère la liste comme récente pendant une heure.
 
+- name: Couper ou rétablir les mises à jour automatiques # unattended-upgrades peut installer un noyau sans son module NVIDIA : le GPU disparaît au redémarrage suivant.
+  ansible.builtin.copy: # Module qui écrit un fichier.
+    dest: /etc/apt/apt.conf.d/99homelab-unattended-upgrades # Lu après 20auto-upgrades, qu'il remplace sans toucher au fichier géré par debconf.
+    content: | # Contenu du fichier.
+      // Géré par Ansible (rôle nvidia_gpu, variable nvidia_gpu_unattended_upgrades) : ne pas modifier ici.
+      // Mises à jour automatiques coupées : noyau et module NVIDIA sont mis à jour ensemble, à la main.
+      APT::Periodic::Unattended-Upgrade "0";
+    owner: root # Propriétaire.
+    group: root # Groupe.
+    mode: '0644' # Lisible par APT.
+  when: not nvidia_gpu_unattended_upgrades | bool # Seulement si l'hôte les refuse.
+
+- name: Retirer le blocage des mises à jour automatiques # Revient au réglage d'Ubuntu (20auto-upgrades).
+  ansible.builtin.file: # Module qui gère les fichiers.
+    path: /etc/apt/apt.conf.d/99homelab-unattended-upgrades # Fichier écrit par la tâche précédente.
+    state: absent # Supprimé s'il existe.
+  when: nvidia_gpu_unattended_upgrades | bool # Seulement si l'hôte les accepte.
+
 - name: Donner le GPU aux conteneurs Docker # Seulement si nvidia_gpu_container_toolkit est vrai.
   when: nvidia_gpu_container_toolkit | bool # Condition partagée par toutes les tâches du bloc.
   block: # Groupe de tâches soumises à la même condition.

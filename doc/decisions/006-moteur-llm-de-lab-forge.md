@@ -52,7 +52,7 @@ status: accepted
 ## Compromis acceptés pour l’instant
 
 - **Aucune authentification** sur l’API, comme pour Ollama (décisions [002](002-repartition-des-roles.md) et [005](005-wifi-du-homelab.md)). Tout le réseau Homelab peut l’appeler, et l’interface web intégrée à llama-server aussi.
-- **Un seul modèle chargé à la fois.** Changer de quant ou de modèle passe par les variables, puis par un run de téléchargement et un run ordinaire. Les profils (nuit, coexistence avec Haru) et leur bascule automatique viendront plus tard, avec le service de gestion de la VRAM ou llama-swap.
+- **Un seul modèle chargé à la fois.** Changer de quant ou de modèle passe par les variables, puis par un run de téléchargement et un run ordinaire. *Note du 25 décembre 2026 : les modèles sont maintenant décrits dans un catalogue, et `llama_server_modele` choisit celui qui est utilisé. Le téléchargement et le changement se font dans le même run.* Les profils (nuit, coexistence avec Haru) et leur bascule automatique viendront plus tard, avec le service de gestion de la VRAM ou llama-swap.
 - **L’exclusivité des moteurs est une règle manuelle** tant que le service de gestion de la VRAM n’existe pas : arrêter un moteur avant d’en démarrer un autre.
 - **Un moteur arrêté ne répond pas.** Le futur harness devra le démarrer, ou se rabattre sur la 2060. Sa cible Prometheus apparaît `down`, comme quand `lab-forge` est éteinte : ce n’est pas une panne.
 - **Après une réinstallation de `lab-forge`, les modèles repassent par la passerelle**, puisqu’il n’y a pas de miroir.
@@ -69,6 +69,6 @@ status: accepted
 - Changer de modèle passe par les variables, un run de téléchargement explicite, puis un run ordinaire : [Changer de modèle ou de quant](../exploitation/moteurs-de-lab-forge.md#changer-de-modèle-ou-de-quant).
 - Le rôle `ollama` télécharge encore ses modèles pendant le run (`ollama pull`). C’est acceptable pour les petits modèles de `lab-studio`, mais la même règle pourra lui être appliquée.
 
-**Pour vérifier** — `ansible/roles/llama_server/tasks/main.yml`, `ansible/host_vars/lab-forge.yml`.
+**Pour vérifier** — `ansible/roles/llama_server/tasks/main.yml`, `ansible/host_vars/lab-forge/main.yml`, `ansible/host_vars/lab-forge/modeles.yml`.
 
 [Décisions](index.md) · [Documentation du homelab](../index.md)
